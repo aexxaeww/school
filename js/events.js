@@ -468,6 +468,16 @@ $(document).ready(function () {
             .createAndActivateRichMenu(base64Png, getSessionToken());
     });
 
+    $('#btn-download-rich-menu').on('click', function () {
+        const dataUrl = generateRichMenuPngBase64();
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = 'richmenu-2500x1686.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    });
+
     $('#btn-refresh-line-bindings').on('click', loadLineAdminSettings);
 
     $(document).on('click', '.btn-unbind-line', function () {
