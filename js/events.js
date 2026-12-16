@@ -371,7 +371,11 @@ function loadLineAdminSettings() {
                     : '<span class="text-amber-400"><i class="fa-solid fa-triangle-exclamation mr-1"></i>ยังไม่ได้ตั้งค่า Channel Access Token</span>');
                 $('#line-group-id').val(d.lineGroupId || '');
                 $('#line-oa-link').val(d.lineOaLink || '');
-                $('#line-web-app-url').val(d.webAppUrl || '');
+                let webAppUrl = d.webAppUrl || '';
+                if ((!webAppUrl || webAppUrl.includes('script.google.com')) && window.location.hostname.endsWith('github.io')) {
+                    webAppUrl = window.location.origin + window.location.pathname.replace(/index\.html$/, '');
+                }
+                $('#line-web-app-url').val(webAppUrl);
                 $('#line-notify-group-enabled').prop('checked', d.lineNotifyGroupEnabled !== false);
                 $('#line-richmenu-status').html(d.richMenuId
                     ? `<span class="text-emerald-400">✓ ติดตั้ง Rich Menu 6 ปุ่มแล้ว (ID: ${escapeHtml(d.richMenuId)})</span>`
@@ -457,6 +461,7 @@ $(document).ready(function () {
     $('#btn-create-rich-menu').on('click', function () {
         showLoading('กำลังสร้างและอัปโหลด Rich Menu (6 ปุ่ม)...');
         const base64Png = generateRichMenuPngBase64();
+        const webAppUrl = $('#line-web-app-url').val().trim();
         google.script.run
             .withSuccessHandler(response => {
                 handleBackendResponse(response, (res) => {
@@ -465,7 +470,7 @@ $(document).ready(function () {
                 });
             })
             .withFailureHandler(handleBackendFailure)
-            .createAndActivateRichMenu(base64Png, getSessionToken());
+            .createAndActivateRichMenu(base64Png, getSessionToken(), webAppUrl);
     });
 
     $('#btn-download-rich-menu').on('click', function () {
