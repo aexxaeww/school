@@ -203,6 +203,23 @@ function populateScheduleTeacherSelect() {
                         sessionStorage.setItem('loggedInUser', JSON.stringify(currentUser));
                     }
 
+                    // หาก teacherId ปัจจุบันยังไม่มีคาบสอน ให้ลองค้นหาครูชื่อเดียวกันในชีต Teachers ที่มีตารางสอนอยู่จริง
+                    const hasOwnSchedules = (appData.schedules || []).some(s => String(s.teacherId).trim() === String(currentUser.teacherId || '').trim());
+                    if (!hasOwnSchedules) {
+                        const myName = String(currentUser.displayName || '').trim().toLowerCase();
+                        const myUser = String(currentUser.username || '').trim().toLowerCase();
+                        const matchedTeacher = (appData.teachers || []).find(t => {
+                            const tName = String(t.name || '').trim().toLowerCase();
+                            const tCode = String(t.code || '').trim().toLowerCase();
+                            const nameMatch = (myName && tName === myName) || (myUser && tCode === myUser);
+                            return nameMatch && (appData.schedules || []).some(s => String(s.teacherId).trim() === String(t.id).trim());
+                        });
+                        if (matchedTeacher) {
+                            currentUser.teacherId = matchedTeacher.id;
+                            sessionStorage.setItem('loggedInUser', JSON.stringify(currentUser));
+                        }
+                    }
+
                     if (!currentUser.teacherId) {
                         Swal.fire('ข้อผิดพลาด', 'บัญชีของคุณไม่ได้ผูกกับข้อมูลครู ไม่สามารถหาคู่แลกคาบได้ กรุณาให้ผู้ดูแลระบบผูกข้อมูลครูให้บัญชีนี้ก่อน (เข้าไปที่จัดการผู้ใช้ แล้วกดบันทึกซ้ำ)', 'error');
                         showSection('dashboard', document.querySelector('.nav-link'));
@@ -262,7 +279,7 @@ function populateScheduleTeacherSelect() {
                     return;
                 }
                 const period = col.period;
-                const entry = appData.schedules.find(s => s.teacherId === teacherId && s.day === day.key && s.period == period);
+                const entry = (appData.schedules || []).find(s => String(s.teacherId).trim() === String(teacherId || '').trim() && s.day === day.key && s.period == period);
 
                 const isFilled = entry?.subjectId;
                 const bgClass = isFilled ? 'bg-indigo-100 dark:bg-indigo-500/20 border-indigo-200 dark:border-indigo-500/30 cursor-pointer hover:bg-indigo-200 dark:hover:bg-indigo-500/40' : 'bg-transparent border-gray-100 dark:border-navy-light/30 cursor-default text-navy-muted/30';
@@ -270,7 +287,7 @@ function populateScheduleTeacherSelect() {
                 if (isFilled) {
                     const subject = appData.subjects.find(s => s.id === entry.subjectId);
                     const classroom = appData.classrooms.find(c => c.id === entry.classroomId);
-                    const cellContent = `<div class="font-bold text-indigo-700 dark:text-indigo-300">${subject?.code || ''}</div><div class="text-[10px] text-indigo-600 dark:text-indigo-400">${classroom?.name || ''}</div>`;
+                    const cellContent = `<div class="font-bold text-indigo-700 dark:text-indigo-300 text-xs">${escapeHtml(subject?.name || subject?.code || '')}</div><div class="text-[10px] text-indigo-600 dark:text-indigo-400">${escapeHtml(classroom?.name || '')}</div>`;
 
                     row += `<td class="p-1 border-b border-r border-navy-light/50 align-middle h-full min-w-[80px]">
                         <div class="rounded-lg border p-1 ${bgClass} h-full min-h-[60px] flex flex-col justify-center items-center gap-1 transition-all" onclick="findSwapPartners('${entry.day}', ${period}, '${entry.subjectId}', '${entry.classroomId}')">
