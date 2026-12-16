@@ -87,8 +87,14 @@
             border-color: #fb7185 !important;
         }
 
-        .swal2-backdrop-show {
+        .swal2-backdrop-show:not(.swal2-top-end):not(.swal2-top-start):not(.swal2-bottom-end):not(.swal2-bottom-start) {
             background: rgba(0, 0, 0, 0.75) !important;
+        }
+        .swal2-container.swal2-top-end,
+        .swal2-container.swal2-top-start,
+        .swal2-container.swal2-bottom-end,
+        .swal2-container.swal2-bottom-start {
+            background: transparent !important;
         }
 
         .bg-navy-main {

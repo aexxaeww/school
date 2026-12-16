@@ -1864,7 +1864,7 @@
             google.script.run
                 .withSuccessHandler(res => {
                     if (res && res.status === 'success') {
-                        Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'บันทึกลำดับผู้ใช้แล้ว', showConfirmButton: false, timer: 1400 });
+                        Swal.fire({ toast: true, backdrop: false, position: 'top-end', icon: 'success', title: 'บันทึกลำดับผู้ใช้แล้ว', showConfirmButton: false, timer: 1400 });
                     }
                 })
                 .reorderUsers(orderedIds, getSessionToken());
