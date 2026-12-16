@@ -25,7 +25,7 @@
                 { id: 'displayName', label: 'ชื่อที่แสดง (ชื่อ-นามสกุล)', type: 'text', required: true },
                 { id: 'email', label: 'อีเมล', type: 'email', required: false },
                 { id: 'password', label: 'รหัสผ่าน', type: 'password', placeholder: 'เว้นว่างไว้หากไม่ต้องการเปลี่ยน' },
-                { id: 'role', label: 'บทบาท', type: 'select', required: true, options: [{ value: 'teacher', text: 'ครูผู้สอน' }, { value: 'academic_head', text: 'หัวหน้าวิชาการ' }, { value: 'personnel_head', text: 'หัวหน้าบุคลากร' }, { value: 'admin', text: 'ผู้ดูแลระบบ' }] },
+                { id: 'role', label: 'บทบาท', type: 'select', required: true, options: [{ value: 'teacher', text: 'ครูผู้สอน' }, { value: 'academic_head', text: 'หัวหน้าวิชาการ' }, { value: 'personnel_head', text: 'หัวหน้าบุคลากร' }, { value: 'executive', text: 'ผู้บริหาร' }, { value: 'admin', text: 'ผู้ดูแลระบบ' }] },
                 { id: 'primaryLearningAreaId', label: 'กลุ่มสาระฯ หลัก', type: 'select', required: false, options: [], forRole: 'teacher' },
                 { id: 'gradeLevels', label: 'ระดับชั้นที่สอน', type: 'checkboxgroup', required: false, options: [], forRole: 'teacher' },
                 { id: 'shopDutyDays', label: 'วันเวรขายของประจำวัน', type: 'checkboxgroup', required: false, options: [{ value: 'MON', text: 'จันทร์' }, { value: 'TUE', text: 'อังคาร' }, { value: 'WED', text: 'พุธ' }, { value: 'THU', text: 'พฤหัสบดี' }, { value: 'FRI', text: 'ศุกร์' }], forRole: 'teacher' }
@@ -124,7 +124,7 @@
         }
     };
     const getDayOfWeek = (dateString) => ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][new Date(dateString.replace(/-/g, '/')).getDay()];
-    const getRoleDisplayName = (role) => ({ admin: 'ผู้ดูแลระบบ', academic_head: 'หัวหน้าวิชาการ', personnel_head: 'หัวหน้าบุคลากร', teacher: 'ครูผู้สอน' }[role] || 'ไม่ระบุ');
+    const getRoleDisplayName = (role) => ({ admin: 'ผู้ดูแลระบบ', executive: 'ผู้บริหาร', academic_head: 'หัวหน้าวิชาการ', personnel_head: 'หัวหน้าบุคลากร', teacher: 'ครูผู้สอน' }[role] || 'ไม่ระบุ');
     const escapeCsvField = (field) => {
         if (field === null || field === undefined) return '';
         const stringField = String(field);
@@ -270,26 +270,72 @@
 
     function openProfileModal() {
         if (!currentUser) return;
+        const myTeacher = (appData.teachers || []).find(t => t.id === currentUser.teacherId) || {};
+        const currentLA = myTeacher.primaryLearningAreaId || '';
+        const currentGrades = (myTeacher.gradeLevels || currentUser.gradeLevels || '').split(',').map(s => s.trim()).filter(Boolean);
+        const currentShopDays = (myTeacher.shopDutyDays || currentUser.shopDutyDays || '').split(',').map(s => s.trim()).filter(Boolean);
+
+        const laOptions = '<option value="">-- ไม่ระบุ --</option>' + (appData.learningAreas || []).map(la =>
+            `<option value="${escapeHtml(la.id)}" ${la.id === currentLA ? 'selected' : ''}>${escapeHtml(la.name)}</option>`
+        ).join('');
+
+        const gradeCheckboxes = STANDARD_GRADE_LEVELS.map(lv => `
+            <label class="inline-flex items-center gap-1.5 text-xs cursor-pointer">
+                <input type="checkbox" class="profile-grade-cb rounded" value="${escapeHtml(lv)}" ${currentGrades.includes(lv) ? 'checked' : ''}>
+                <span>${escapeHtml(lv)}</span>
+            </label>
+        `).join('');
+
+        const dayList = [{ v: 'MON', t: 'จ.' }, { v: 'TUE', t: 'อ.' }, { v: 'WED', t: 'พ.' }, { v: 'THU', t: 'พฤ.' }, { v: 'FRI', t: 'ศ.' }];
+        const shopCheckboxes = dayList.map(d => `
+            <label class="inline-flex items-center gap-1.5 text-xs cursor-pointer">
+                <input type="checkbox" class="profile-shop-cb rounded" value="${d.v}" ${currentShopDays.includes(d.v) ? 'checked' : ''}>
+                <span>${d.t}</span>
+            </label>
+        `).join('');
+
         Swal.fire({
-            title: 'แก้ไขข้อมูลส่วนตัว / อีเมล',
+            title: 'แก้ไขข้อมูลส่วนตัว',
+            width: '560px',
             html: `
-                <div class="text-left space-y-3 mt-2">
+                <div class="text-left space-y-3 mt-2 max-h-[65vh] overflow-y-auto px-1">
                     <div>
                         <label class="block text-sm font-semibold mb-1">ชื่อ-นามสกุล (ชื่อที่แสดง)</label>
-                        <input id="profile-display-name" type="text" class="swal2-input !w-full !m-0" value="${escapeHtml(currentUser.displayName || '')}">
+                        <input id="profile-display-name" type="text" class="w-full py-2 px-3 rounded border border-gray-500/40 bg-transparent" value="${escapeHtml(currentUser.displayName || '')}">
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold mb-1">อีเมล (สำหรับรับแจ้งเตือนสอนแทน/แลกคาบ)</label>
-                        <input id="profile-email" type="email" class="swal2-input !w-full !m-0" placeholder="example@school.ac.th" value="${escapeHtml(currentUser.email || '')}">
+                        <label class="block text-sm font-semibold mb-1">อีเมล (สำหรับรับแจ้งเตือนสอนแทน / แลกคาบ)</label>
+                        <input id="profile-email" type="email" class="w-full py-2 px-3 rounded border border-gray-500/40 bg-transparent" placeholder="example@school.ac.th" value="${escapeHtml(currentUser.email || '')}">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">กลุ่มสาระฯ หลัก</label>
+                        <select id="profile-learning-area" class="w-full py-2 px-3 rounded border border-gray-500/40 bg-slate-800 text-slate-100">${laOptions}</select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">ระดับชั้นที่สอน</label>
+                        <div class="grid grid-cols-3 sm:grid-cols-5 gap-2 p-2.5 rounded border border-gray-500/30">${gradeCheckboxes}</div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">วันเวรขายของประจำวัน</label>
+                        <div class="flex flex-wrap gap-3 p-2.5 rounded border border-gray-500/30">${shopCheckboxes}</div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">เปลี่ยนรหัสผ่านใหม่ (เว้นว่างไว้หากไม่ต้องการเปลี่ยน)</label>
+                        <input id="profile-new-password" type="password" class="w-full py-2 px-3 rounded border border-gray-500/40 bg-transparent" placeholder="อย่างน้อย 6 ตัวอักษร">
                     </div>
                 </div>
             `,
             showCancelButton: true,
-            confirmButtonText: 'บันทึก',
+            confirmButtonText: 'บันทึกข้อมูล',
             cancelButtonText: 'ยกเลิก',
             preConfirm: () => {
                 const displayName = document.getElementById('profile-display-name').value.trim();
                 const email = document.getElementById('profile-email').value.trim();
+                const primaryLearningAreaId = document.getElementById('profile-learning-area').value;
+                const gradeLevels = Array.from(document.querySelectorAll('.profile-grade-cb:checked')).map(el => el.value).join(',');
+                const shopDutyDays = Array.from(document.querySelectorAll('.profile-shop-cb:checked')).map(el => el.value).join(',');
+                const newPassword = document.getElementById('profile-new-password').value;
+
                 if (!displayName) {
                     Swal.showValidationMessage('กรุณากรอกชื่อ-นามสกุล');
                     return false;
@@ -298,11 +344,15 @@
                     Swal.showValidationMessage('รูปแบบอีเมลไม่ถูกต้อง');
                     return false;
                 }
-                return { displayName, email };
+                if (newPassword && newPassword.trim().length < 6) {
+                    Swal.showValidationMessage('รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร');
+                    return false;
+                }
+                return { displayName, email, primaryLearningAreaId, gradeLevels, shopDutyDays, newPassword: newPassword.trim() };
             }
         }).then((result) => {
             if (result.isConfirmed) {
-                showLoading('กำลังบันทึกข้อมูล...');
+                showLoading('กำลังบันทึกข้อมูลลง Google Sheet...');
                 google.script.run
                     .withSuccessHandler(response => {
                         handleBackendResponse(response, (res) => {
@@ -312,6 +362,12 @@
                                 $('#current-user-display').text(`${currentUser.displayName || currentUser.username} (${getRoleDisplayName(currentRole)})`);
                                 const uIdx = (appData.users || []).findIndex(u => u.id === currentUser.id);
                                 if (uIdx !== -1) appData.users[uIdx] = currentUser;
+                            }
+                            if (res.teacher) {
+                                appData.teachers = appData.teachers || [];
+                                const tIdx = appData.teachers.findIndex(t => t.id === res.teacher.id);
+                                if (tIdx !== -1) appData.teachers[tIdx] = res.teacher;
+                                else appData.teachers.push(res.teacher);
                             }
                             Swal.fire('สำเร็จ', res.message || 'บันทึกข้อมูลเรียบร้อยแล้ว', 'success');
                         });

@@ -582,7 +582,18 @@ function getWebhookSecret_() {
   return secret;
 }
 
-function getLineQuickReply_() {
+function getLineQuickReply_(isExecutive) {
+  if (isExecutive) {
+    return {
+      items: [
+        { type: 'action', action: { type: 'message', label: '📊 ใครลาวันนี้', text: 'สรุปการลาวันนี้' } },
+        { type: 'action', action: { type: 'message', label: '📅 สรุปการลาเดือนนี้', text: 'สรุปการลาเดือนนี้' } },
+        { type: 'action', action: { type: 'message', label: '🔍 เช็คการลาครู', text: 'วิธีเช็คข้อมูลผู้บริหาร' } },
+        { type: 'action', action: { type: 'message', label: '✉️ แจ้งลา', text: 'แจ้งลา' } },
+        { type: 'action', action: { type: 'message', label: '📋 เมนูหลัก', text: 'เมนู' } }
+      ]
+    };
+  }
   return {
     items: [
       { type: 'action', action: { type: 'message', label: '✉️ แจ้งลา', text: 'แจ้งลา' } },
@@ -595,14 +606,22 @@ function getLineQuickReply_() {
   };
 }
 
-function buildTeacherMainMenuMessage_(teacherName, webAppUrl) {
-  const actions = [
-    { type: 'message', label: '✉️ แจ้งลา (เลือกทีละขั้น)', text: 'แจ้งลา' },
-    { type: 'message', label: '📅 ตารางสอนวันนี้', text: 'ตารางสอนวันนี้' },
-    { type: 'message', label: '🗓️ ตารางสอนทั้งหมด', text: 'ตารางสอนทั้งหมด' },
-    { type: 'message', label: '🔄 รายการสอนแทนของฉัน', text: 'รายการสอนแทนของฉัน' },
-    { type: 'message', label: '📝 ประวัติ/สถานะการลา', text: 'ประวัติการลาของฉัน' }
-  ];
+function buildTeacherMainMenuMessage_(teacherName, webAppUrl, isExecutive) {
+  const actions = isExecutive
+    ? [
+        { type: 'message', label: '📊 สรุปครูที่ลาวันนี้', text: 'สรุปการลาวันนี้' },
+        { type: 'message', label: '📅 สรุปการลาเดือนนี้', text: 'สรุปการลาเดือนนี้' },
+        { type: 'message', label: '🔍 วิธีเช็คข้อมูลรายบุคคล', text: 'วิธีเช็คข้อมูลผู้บริหาร' },
+        { type: 'message', label: '✉️ แจ้งลางาน', text: 'แจ้งลา' },
+        { type: 'message', label: '🗓️ ตารางสอนของฉัน', text: 'ตารางสอนทั้งหมด' }
+      ]
+    : [
+        { type: 'message', label: '✉️ แจ้งลา (เลือกทีละขั้น)', text: 'แจ้งลา' },
+        { type: 'message', label: '📅 ตารางสอนวันนี้', text: 'ตารางสอนวันนี้' },
+        { type: 'message', label: '🗓️ ตารางสอนทั้งหมด', text: 'ตารางสอนทั้งหมด' },
+        { type: 'message', label: '🔄 รายการสอนแทนของฉัน', text: 'รายการสอนแทนของฉัน' },
+        { type: 'message', label: '📝 ประวัติ/สถานะการลา', text: 'ประวัติการลาของฉัน' }
+      ];
   const bodyContents = [
     { type: 'text', text: 'ระบบจัดครูสอนแทน', weight: 'bold', size: 'lg', color: '#0ea5e9' },
     { type: 'text', text: 'ครู: ' + (teacherName || '-'), size: 'sm', color: '#334155', margin: 'xs' },
@@ -993,6 +1012,122 @@ function formatTeacherLeavesFlex_(ss, teacher) {
   };
 }
 
+function getLineUserRole_(ss, teacherId) {
+  if (!teacherId) return 'teacher';
+  const users = sheetDataToObjectArray(getSheet(ss, SHEET_CONFIG.users.name), SHEET_CONFIG.users.headers);
+  const u = users.find(x => x.teacherId === teacherId || x.id === teacherId);
+  return u ? String(u.role || 'teacher').toLowerCase() : 'teacher';
+}
+
+function formatExecutiveTodayLeavesFlex_(ss) {
+  const today = getTodayDateStringBangkok();
+  const leaves = sheetDataToObjectArray(getSheet(ss, SHEET_CONFIG.leaves.name), SHEET_CONFIG.leaves.headers)
+    .filter(l => l.leaveDate && String(l.leaveDate).split('T')[0] === today);
+  const teachers = sheetDataToObjectArray(getSheet(ss, SHEET_CONFIG.teachers.name), SHEET_CONFIG.teachers.headers);
+  const dateLabel = new Date(today + 'T12:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  const bodyContents = [];
+  if (leaves.length === 0) {
+    bodyContents.push({ type: 'text', text: 'วันนี้ไม่มีครูแจ้งลางานครับ 🎉', size: 'sm', color: '#16a34a', weight: 'bold' });
+  } else {
+    leaves.forEach((l, idx) => {
+      const t = teachers.find(x => x.id === l.teacherId);
+      const periodLabel = l.leavePeriod === 'morning' ? ' (เช้า)' : (l.leavePeriod === 'afternoon' ? ' (บ่าย)' : ' (เต็มวัน)');
+      const isDone = l.status === 'arranged';
+      if (idx > 0) bodyContents.push({ type: 'separator', margin: 'md' });
+      bodyContents.push({
+        type: 'box', layout: 'vertical', margin: idx === 0 ? 'none' : 'md', spacing: 'xs',
+        contents: [
+          { type: 'text', text: `👤 ${t ? t.name : '-'}`, weight: 'bold', size: 'sm', color: '#0f4c5c' },
+          { type: 'text', text: `📌 ลา${l.leaveType || '-'}${periodLabel} • ${isDone ? '✅ จัดสอนแทนแล้ว' : '⏳ รอดำเนินการ'}`, size: 'xs', color: isDone ? '#16a34a' : '#d97706', wrap: true },
+          { type: 'text', text: `📝 เหตุผล: ${l.reason || '-'}`, size: 'xs', color: '#64748b', wrap: true }
+        ]
+      });
+    });
+  }
+  return {
+    type: 'flex',
+    altText: `📊 สรุปการลาวันนี้ (${leaves.length} คน)`,
+    contents: {
+      type: 'bubble',
+      header: {
+        type: 'box', layout: 'vertical', backgroundColor: '#0f4c5c', paddingAll: '16px',
+        contents: [
+          { type: 'text', text: `📊 สรุปครูที่ลาวันนี้ (${leaves.length} คน)`, weight: 'bold', size: 'md', color: '#ffffff' },
+          { type: 'text', text: dateLabel, size: 'xs', color: '#cbd5e1', margin: 'xs' }
+        ]
+      },
+      body: { type: 'box', layout: 'vertical', paddingAll: '16px', contents: bodyContents }
+    },
+    quickReply: getLineQuickReply_(true)
+  };
+}
+
+function formatExecutiveMonthLeavesFlex_(ss) {
+  const ym = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM');
+  const leaves = sheetDataToObjectArray(getSheet(ss, SHEET_CONFIG.leaves.name), SHEET_CONFIG.leaves.headers)
+    .filter(l => l.leaveDate && String(l.leaveDate).startsWith(ym));
+  const teachers = sheetDataToObjectArray(getSheet(ss, SHEET_CONFIG.teachers.name), SHEET_CONFIG.teachers.headers);
+  const monthLabel = new Date(ym + '-01T12:00:00').toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
+
+  const counts = {};
+  leaves.forEach(l => { counts[l.teacherId] = (counts[l.teacherId] || 0) + 1; });
+  const sorted = Object.keys(counts).sort((a, b) => counts[b] - counts[a]).slice(0, 10);
+
+  const bodyContents = [];
+  if (sorted.length === 0) {
+    bodyContents.push({ type: 'text', text: 'เดือนนี้ยังไม่มีข้อมูลการลางานครับ', size: 'sm', color: '#64748b' });
+  } else {
+    sorted.forEach((tid, idx) => {
+      const t = teachers.find(x => x.id === tid);
+      if (idx > 0) bodyContents.push({ type: 'separator', margin: 'sm' });
+      bodyContents.push({
+        type: 'box', layout: 'horizontal', margin: idx === 0 ? 'none' : 'sm',
+        contents: [
+          { type: 'text', text: `${idx + 1}. ${t ? t.name : '-'}`, size: 'xs', color: '#1e293b', flex: 4, wrap: true },
+          { type: 'text', text: `${counts[tid]} วัน`, size: 'xs', weight: 'bold', color: '#0f4c5c', align: 'end', flex: 1 }
+        ]
+      });
+    });
+  }
+  return {
+    type: 'flex',
+    altText: `📅 สรุปการลาเดือน${monthLabel}`,
+    contents: {
+      type: 'bubble',
+      header: {
+        type: 'box', layout: 'vertical', backgroundColor: '#0f4c5c', paddingAll: '16px',
+        contents: [
+          { type: 'text', text: `📅 สรุปการลาประจำเดือน`, weight: 'bold', size: 'md', color: '#ffffff' },
+          { type: 'text', text: `${monthLabel} (รวม ${leaves.length} วันลา)`, size: 'xs', color: '#cbd5e1', margin: 'xs' }
+        ]
+      },
+      body: { type: 'box', layout: 'vertical', paddingAll: '16px', contents: bodyContents }
+    },
+    quickReply: getLineQuickReply_(true)
+  };
+}
+
+function formatExecutiveSearchTeacherLeaveFlex_(ss, query) {
+  const cleanQ = String(query || '').trim().toLowerCase();
+  const teachers = sheetDataToObjectArray(getSheet(ss, SHEET_CONFIG.teachers.name), SHEET_CONFIG.teachers.headers);
+  const matched = teachers.find(t => t.name && t.name.toLowerCase().includes(cleanQ));
+  if (!matched) {
+    return { type: 'text', text: `ไม่พบชื่อครู "${query}" ในระบบครับ`, quickReply: getLineQuickReply_(true) };
+  }
+  return formatTeacherLeavesFlex_(ss, matched);
+}
+
+function formatExecutiveSearchTeacherScheduleFlex_(ss, query) {
+  const cleanQ = String(query || '').trim().toLowerCase();
+  const teachers = sheetDataToObjectArray(getSheet(ss, SHEET_CONFIG.teachers.name), SHEET_CONFIG.teachers.headers);
+  const matched = teachers.find(t => t.name && t.name.toLowerCase().includes(cleanQ));
+  if (!matched) {
+    return { type: 'text', text: `ไม่พบชื่อครู "${query}" ในระบบครับ`, quickReply: getLineQuickReply_(true) };
+  }
+  return formatTeacherScheduleFlex_(ss, matched, false);
+}
+
 // --- GITHUB PAGES JSON API ROUTER + LINE WEBHOOK ENTRY POINT ---
 function handleGitHubPagesApi_(body) {
   const apiAllowlist = {
@@ -1099,10 +1234,12 @@ function doPost(e) {
       }
 
       let boundTeacher = findBoundTeacherByLineUser_(ss, lineUserId);
+      const boundRole = boundTeacher ? getLineUserRole_(ss, boundTeacher.id) : 'teacher';
+      const isExecutive = (boundRole === 'executive' || boundRole === 'admin');
 
       if (event.type === 'follow') {
         if (boundTeacher) {
-          replyLineMessages(event.replyToken, [buildTeacherMainMenuMessage_(boundTeacher.name, settings.webAppUrl)]);
+          replyLineMessages(event.replyToken, [buildTeacherMainMenuMessage_(boundTeacher.name, settings.webAppUrl, isExecutive)]);
         } else {
           replyLineMessages(event.replyToken, [buildWelcomeVerifyFlex_(settings.schoolName, false)]);
         }
@@ -1148,8 +1285,37 @@ function doPost(e) {
       }
 
       if (/^(เมนู|menu|สวัสดี|help|ช่วยเหลือ)$/i.test(text)) {
-        replyLineMessages(event.replyToken, [buildTeacherMainMenuMessage_(boundTeacher.name, settings.webAppUrl)]);
+        replyLineMessages(event.replyToken, [buildTeacherMainMenuMessage_(boundTeacher.name, settings.webAppUrl, isExecutive)]);
         return;
+      }
+
+      if (isExecutive) {
+        if (/^(สรุปการลาวันนี้|ใครลาวันนี้)$/i.test(text)) {
+          replyLineMessages(event.replyToken, [formatExecutiveTodayLeavesFlex_(ss)]);
+          return;
+        }
+        if (/^สรุปการลาเดือนนี้$/i.test(text)) {
+          replyLineMessages(event.replyToken, [formatExecutiveMonthLeavesFlex_(ss)]);
+          return;
+        }
+        if (/^วิธีเช็คข้อมูลผู้บริหาร$/i.test(text)) {
+          replyLineMessages(event.replyToken, [{
+            type: 'text',
+            text: `👔 คำสั่งสำหรับผู้บริหาร:\n• พิมพ์ "ใครลาวันนี้" หรือ "สรุปการลาวันนี้"\n• พิมพ์ "สรุปการลาเดือนนี้"\n• พิมพ์ "เช็คการลา <ชื่อครู>" (เช่น เช็คการลา สมชาย)\n• พิมพ์ "ตารางสอน <ชื่อครู>"`,
+            quickReply: getLineQuickReply_(true)
+          }]);
+          return;
+        }
+        const checkLeaveMatch = text.match(/^(?:เช็คการลา|ประวัติการลา)\s+(.+)$/i);
+        if (checkLeaveMatch) {
+          replyLineMessages(event.replyToken, [formatExecutiveSearchTeacherLeaveFlex_(ss, checkLeaveMatch[1])]);
+          return;
+        }
+        const checkSchedMatch = text.match(/^ตารางสอน\s+(.+)$/i);
+        if (checkSchedMatch) {
+          replyLineMessages(event.replyToken, [formatExecutiveSearchTeacherScheduleFlex_(ss, checkSchedMatch[1])]);
+          return;
+        }
       }
 
       if (/^ตารางสอนวันนี้$/i.test(text)) {
@@ -1976,9 +2142,11 @@ function createSubstitutions(substitutions, token) {
     const notificationSheet = spreadsheet.getSheetByName("Notifications");
     
     const usersSheet = getSheet(spreadsheet, SHEET_CONFIG.users.name);
+    const teachersSheet = getSheet(spreadsheet, SHEET_CONFIG.teachers.name);
     const subjectsSheet = getSheet(spreadsheet, SHEET_CONFIG.subjects.name);
     const classroomsSheet = getSheet(spreadsheet, SHEET_CONFIG.classrooms.name);
     const allUsers = sheetDataToObjectArray(usersSheet, SHEET_CONFIG.users.headers);
+    const allTeachers = sheetDataToObjectArray(teachersSheet, SHEET_CONFIG.teachers.headers);
     const allSubjects = sheetDataToObjectArray(subjectsSheet, SHEET_CONFIG.subjects.headers);
     const allClassrooms = sheetDataToObjectArray(classroomsSheet, SHEET_CONFIG.classrooms.headers);
     
@@ -2002,15 +2170,17 @@ function createSubstitutions(substitutions, token) {
       createdSubsData.push(newSubData);
       
       const substituteUser = allUsers.find(u => u.teacherId === sub.substituteTeacherId);
+      const absentTeacherObj = allTeachers.find(t => t.id === sub.absentTeacherId);
       const absentTeacherUser = allUsers.find(u => u.teacherId === sub.absentTeacherId);
+      const absentName = (absentTeacherObj && absentTeacherObj.name) || (absentTeacherUser ? absentTeacherUser.displayName : '-');
 
-      if (substituteUser && absentTeacherUser) {
+      if (substituteUser) {
         const dateString = new Date(sub.date).toLocaleDateString('th-TH');
-        const message = `คุณได้รับมอบหมายให้สอนแทนครู ${absentTeacherUser.displayName} วันที่ ${dateString} คาบ ${sub.period}`;
+        const message = `คุณได้รับมอบหมายให้สอนแทนครู ${absentName} วันที่ ${dateString} คาบ ${sub.period}`;
         
         newNotificationRows.push([ generateUniqueId('NOTIF'), substituteUser.id, message, timestamp, false ]);
 
-        const substituteEmail = substituteUser.email;
+        const substituteEmail = String(substituteUser.email || '').trim();
         if (substituteEmail) {
           try {
             const subject = allSubjects.find(s => s.id === sub.subjectId);
@@ -2023,18 +2193,18 @@ function createSubstitutions(substitutions, token) {
               subject: emailSubject,
               htmlBody: buildStyledEmailHtml_({
                 title: '🔔 แจ้งมอบหมายสอนแทน',
-                subtitle: `เรียน ครู${substituteUser.displayName}`,
+                subtitle: `เรียน ครู${substituteUser.displayName || substituteUser.username}`,
                 headerColor: '#0f4c5c',
                 badgeText: `คาบที่ ${sub.period} • ${dateString}`,
                 badgeBg: '#e0f2fe',
                 badgeColor: '#0369a1',
-                intro: `เนื่องจาก ครู${absentTeacherUser.displayName} ลางาน จึงได้จัดให้คุณครูเข้าสอนแทนในรายละเอียดดังนี้:`,
+                intro: `เนื่องจาก ครู${absentName} ลางาน จึงได้จัดให้คุณครูเข้าสอนแทนในรายละเอียดดังนี้:`,
                 rows: [
                   { label: 'วันที่สอนแทน', value: dateString },
                   { label: 'คาบที่', value: `คาบที่ ${sub.period}` },
                   { label: 'วิชา', value: subject ? subject.name : '-' },
                   { label: 'ห้องเรียน', value: classroom ? classroom.name : '-' },
-                  { label: 'สอนแทนครู', value: `ครู${absentTeacherUser.displayName}` },
+                  { label: 'สอนแทนครู', value: `ครู${absentName}` },
                   { label: 'เหตุผล', value: sub.reason || 'ไม่ระบุ' }
                 ],
                 ctaText: 'เปิดดูตารางสอนในระบบ',
@@ -2042,9 +2212,13 @@ function createSubstitutions(substitutions, token) {
               })
             });
           } catch (mailErr) {
-            Logger.log('Substitution email error: ' + mailErr.message);
+            Logger.log('Substitution email error (' + substituteEmail + '): ' + mailErr.message);
           }
+        } else {
+          Logger.log('ข้ามการส่งอีเมลสอนแทน: ครู ' + (substituteUser.displayName || substituteUser.username) + ' ยังไม่มีอีเมลในชีต Users');
         }
+      } else {
+        Logger.log('ข้ามการส่งอีเมลสอนแทน: ไม่พบบัญชี Users ที่ผูกกับ teacherId=' + sub.substituteTeacherId);
       }
     });
 
@@ -2855,7 +3029,7 @@ function saveUserAndTeacher(ss, userData) {
 
   // เดิมผูกข้อมูลครูให้เฉพาะบทบาท 'teacher' เท่านั้น แต่หัวหน้าวิชาการ/หัวหน้าบุคลากร/ผู้ดูแลระบบ
   // มักจะสอนหนังสือด้วยเช่นกัน จึงต้องมีข้อมูลครูผูกไว้ใช้ในระบบหาคู่แลกคาบสอนได้
-  const rolesNeedingTeacherRecord = ['teacher', 'academic_head', 'personnel_head', 'admin'];
+  const rolesNeedingTeacherRecord = ['teacher', 'academic_head', 'personnel_head', 'admin', 'executive'];
   if (rolesNeedingTeacherRecord.includes(userData.role)) {
     let teacherData;
     if (userData.teacherId) {
@@ -3061,7 +3235,7 @@ function createLeaveRequest(leaveData, token) {
     
     const usersSheet = getSheet(ss, SHEET_CONFIG.users.name);
     const users = sheetDataToObjectArray(usersSheet, SHEET_CONFIG.users.headers);
-    const admins = users.filter(u => u.role === 'admin' || u.role === 'academic_head' || u.role === 'personnel_head');
+    const admins = users.filter(u => u.role === 'admin' || u.role === 'academic_head' || u.role === 'personnel_head' || u.role === 'executive');
     
     const notifSheet = getSheet(ss, SHEET_CONFIG.notifications.name);
     ensureHeaders(notifSheet, SHEET_CONFIG.notifications.headers);
@@ -3163,7 +3337,7 @@ function createLeaveRequestsRangeInternal_(data) {
     
     const usersSheet = getSheet(ss, SHEET_CONFIG.users.name);
     const users = sheetDataToObjectArray(usersSheet, SHEET_CONFIG.users.headers);
-    const admins = users.filter(u => u.role === 'admin' || u.role === 'academic_head' || u.role === 'personnel_head');
+    const admins = users.filter(u => u.role === 'admin' || u.role === 'academic_head' || u.role === 'personnel_head' || u.role === 'executive');
     
     const notifSheet = getSheet(ss, SHEET_CONFIG.notifications.name);
     ensureHeaders(notifSheet, SHEET_CONFIG.notifications.headers);
@@ -3274,18 +3448,22 @@ function ensureHeaders(sheet, headers) {
   if (sheet.getLastRow() < 1) {
     sheet.appendRow(headers);
     sheet.setFrozenRows(1);
+    return;
+  }
+  const lastCol = sheet.getLastColumn();
+  if (lastCol < headers.length) {
+    const existing = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+    const missing = headers.slice(existing.length);
+    if (missing.length > 0) {
+      sheet.getRange(1, existing.length + 1, 1, missing.length).setValues([missing]);
+    }
   }
 }
 
 function sheetDataToObjectArray(sheet, headers) {
   if (sheet.getLastRow() < 2) return [];
   const data = sheet.getDataRange().getValues();
-  let tzSpreadsheet;
-  try {
-    tzSpreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
-  } catch (err) {
-    tzSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-  }
+  const tzSpreadsheet = getSpreadsheet_();
   const spreadsheetTimezone = tzSpreadsheet.getSpreadsheetTimeZone();
   data.shift();
   return data.map(row => {
@@ -3526,6 +3704,9 @@ function checkLogin(arg1, arg2) {
       if (rawRole === 'admin') {
         foundUser.role = 'admin';
         targetView = 'admin';
+      } else if (rawRole === 'executive' || rawRole === 'director') {
+        foundUser.role = 'executive';
+        targetView = 'executive';
       } else if (rawRole === 'academic_head' || rawRole === 'academic') {
         foundUser.role = 'academic_head';
         targetView = 'academic_head';
@@ -3587,6 +3768,7 @@ function updateMyProfile(data, token) {
       const ss = getSpreadsheet_();
       const userConfig = SHEET_CONFIG.users;
       const userSheet = getSheet(ss, userConfig.name);
+      ensureHeaders(userSheet, userConfig.headers);
       const users = sheetDataToObjectArray(userSheet, userConfig.headers);
       const idx = users.findIndex(u => u.id === auth.session.id);
       if (idx === -1) {
@@ -3594,27 +3776,58 @@ function updateMyProfile(data, token) {
       }
 
       const targetUser = Object.assign({}, users[idx]);
-      if (data.email !== undefined) {
-        targetUser.email = String(data.email || '').trim();
-      }
+      if (data.email !== undefined) targetUser.email = String(data.email || '').trim();
       if (data.displayName !== undefined && String(data.displayName).trim() !== '') {
         targetUser.displayName = String(data.displayName).trim();
+      }
+      if (data.gradeLevels !== undefined) targetUser.gradeLevels = String(data.gradeLevels || '').trim();
+      if (data.shopDutyDays !== undefined) targetUser.shopDutyDays = String(data.shopDutyDays || '').trim();
+      if (data.newPassword && String(data.newPassword).trim() !== '') {
+        if (String(data.newPassword).trim().length < 6) {
+          return { status: 'error', message: 'รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร' };
+        }
+        targetUser.password = hashPassword_(String(data.newPassword).trim());
+      }
+
+      const teacherConfig = SHEET_CONFIG.teachers;
+      const teacherSheet = getSheet(ss, teacherConfig.name);
+      ensureHeaders(teacherSheet, teacherConfig.headers);
+      const teachers = sheetDataToObjectArray(teacherSheet, teacherConfig.headers);
+      let updatedTeacher = null;
+
+      if (targetUser.teacherId) {
+        const tIdx = teachers.findIndex(t => t.id === targetUser.teacherId);
+        if (tIdx !== -1) {
+          updatedTeacher = Object.assign({}, teachers[tIdx]);
+          if (targetUser.displayName) updatedTeacher.name = targetUser.displayName;
+          if (data.primaryLearningAreaId !== undefined) updatedTeacher.primaryLearningAreaId = String(data.primaryLearningAreaId || '');
+          if (data.gradeLevels !== undefined) updatedTeacher.gradeLevels = targetUser.gradeLevels;
+          if (data.shopDutyDays !== undefined) updatedTeacher.shopDutyDays = targetUser.shopDutyDays;
+          teacherSheet.getRange(tIdx + 2, 1, 1, teacherConfig.headers.length).setValues([objectToSheetRow(updatedTeacher, teacherConfig.headers)]);
+        }
+      }
+
+      if (!updatedTeacher) {
+        updatedTeacher = {
+          id: targetUser.teacherId || generateUniqueId('T'),
+          code: targetUser.username,
+          name: targetUser.displayName || targetUser.username,
+          primaryLearningAreaId: String(data.primaryLearningAreaId || ''),
+          gradeLevels: targetUser.gradeLevels || '',
+          shopDutyDays: targetUser.shopDutyDays || ''
+        };
+        targetUser.teacherId = updatedTeacher.id;
+        teacherSheet.appendRow(objectToSheetRow(updatedTeacher, teacherConfig.headers));
       }
 
       userSheet.getRange(idx + 2, 1, 1, userConfig.headers.length).setValues([objectToSheetRow(targetUser, userConfig.headers)]);
 
-      if (targetUser.teacherId && data.displayName && String(data.displayName).trim() !== '') {
-        const teacherConfig = SHEET_CONFIG.teachers;
-        const teacherSheet = getSheet(ss, teacherConfig.name);
-        const teachers = sheetDataToObjectArray(teacherSheet, teacherConfig.headers);
-        const tIdx = teachers.findIndex(t => t.id === targetUser.teacherId);
-        if (tIdx !== -1) {
-          teachers[tIdx].name = targetUser.displayName;
-          teacherSheet.getRange(tIdx + 2, 1, 1, teacherConfig.headers.length).setValues([objectToSheetRow(teachers[tIdx], teacherConfig.headers)]);
-        }
-      }
-
-      return { status: 'success', message: 'อัปเดตข้อมูลโปรไฟล์สำเร็จ', user: sanitizeUser_(targetUser) };
+      return {
+        status: 'success',
+        message: 'บันทึกข้อมูลส่วนตัวเรียบร้อยแล้ว',
+        user: sanitizeUser_(targetUser),
+        teacher: updatedTeacher
+      };
     });
   } catch (e) {
     Logger.log('updateMyProfile error: ' + e.toString());
