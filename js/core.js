@@ -5,7 +5,7 @@
     let scheduleEditMode = false;
     let reportCharts = {};
     let listManagementState = {
-        users: { searchTerm: '', currentPage: 1, perPage: 10, filterLA: '' },
+        users: { searchTerm: '', currentPage: 1, perPage: 10000, filterLA: '' },
         subjects: { searchTerm: '', currentPage: 1, perPage: 10, filterLA: '', filterLevel: '' },
         classrooms: { searchTerm: '', currentPage: 1, perPage: 10, filterTeacher: '' },
         learningAreas: { currentPage: 1, perPage: 10 },
@@ -674,7 +674,7 @@
         // เติมรายชื่อครู/บุคลากรใน Dropdown (ครั้งเดียว)
         if ($teacherSelect.children().length === 0) {
             $teacherSelect.append('<option value="">-- เลือกครู/บุคลากร --</option>');
-            appData.teachers.slice().sort((a, b) => a.name.localeCompare(b.name)).forEach(t => {
+            appData.teachers.forEach(t => {
                 $teacherSelect.append(`<option value="${t.id}">${t.name}</option>`);
             });
         }
@@ -1794,19 +1794,81 @@
 
         const $head = $('#list-table-head').empty();
         let headRow = '<tr>';
+        if (key === 'users') headRow += '<th class="py-3 px-2 w-10 text-center" title="ลากเพื่อเรียงลำดับ">↕</th>';
         config.headers.forEach(h => headRow += `<th class="py-3 px-4 text-left">${h}</th>`);
         $head.append(headRow + '</tr>');
         const $body = $('#list-table-body').empty();
         if (dataToRender.length === 0) {
-            $body.append(`<tr><td colspan="${config.headers.length}" class="py-4 px-4 text-center text-navy-muted">ไม่มีข้อมูล</td></tr>`);
+            $body.append(`<tr><td colspan="${config.headers.length + (key === 'users' ? 1 : 0)}" class="py-4 px-4 text-center text-navy-muted">ไม่มีข้อมูล</td></tr>`);
             return;
         }
         dataToRender.forEach(item => {
-            let row = `<tr class="table-row-hover">${config.renderRow(item)}`;
+            const dragAttr = key === 'users' ? `draggable="true" data-user-id="${escapeHtml(item.id)}"` : '';
+            const dragHandle = key === 'users' ? `<td class="py-3 px-2 text-center cursor-grab text-navy-muted hover:text-navy-light" title="ลากเพื่อเรียงลำดับ"><i class="fa-solid fa-grip-vertical"></i></td>` : '';
+            let row = `<tr class="table-row-hover ${key === 'users' ? 'user-draggable-row' : ''}" ${dragAttr}>${dragHandle}${config.renderRow(item)}`;
             row += `<td class="py-3 px-4 text-center"><div class="flex item-center justify-center space-x-4"><button class="text-sky-400 hover:text-sky-300" title="ดู/แก้ไข" onclick="openModal('${key}', '${item.id}')"><i class="fa-solid fa-pencil"></i></button><button class="text-red-400 hover:text-red-300" title="ลบ" onclick="deleteItem('${key}', '${item.id}')"><i class="fa-solid fa-trash-can"></i></button></div></td></tr>`;
             $body.append(row);
         });
+        if (key === 'users') {
+            enableUserDragReorder($body);
+        }
         renderPagination(key, totalPages, state.currentPage, $('#pagination-container'));
+    }
+
+    function enableUserDragReorder($tbody) {
+        let draggedRow = null;
+        $tbody.find('.user-draggable-row').on('dragstart', function (e) {
+            draggedRow = this;
+            $(this).addClass('opacity-50');
+            e.originalEvent.dataTransfer.effectAllowed = 'move';
+        }).on('dragover', function (e) {
+            e.preventDefault();
+            if (!draggedRow || draggedRow === this) return;
+            const rect = this.getBoundingClientRect();
+            const mid = rect.top + rect.height / 2;
+            if (e.originalEvent.clientY < mid) {
+                $(this).before(draggedRow);
+            } else {
+                $(this).after(draggedRow);
+            }
+        }).on('dragend', function () {
+            $(this).removeClass('opacity-50');
+            if (!draggedRow) return;
+            draggedRow = null;
+            const orderedIds = $tbody.find('.user-draggable-row').map(function () {
+                return $(this).attr('data-user-id');
+            }).get();
+            const mapById = {};
+            (appData.users || []).forEach(u => { mapById[u.id] = u; });
+            const reordered = orderedIds.map(id => mapById[id]).filter(Boolean);
+            (appData.users || []).forEach(u => {
+                if (!orderedIds.includes(u.id)) reordered.push(u);
+            });
+            appData.users = reordered;
+
+            // อัปเดตลำดับ appData.teachers ให้ตรงกันทันที เพื่อให้ Dropdown ทุกหน้าเรียงตามนี้โดยไม่ต้องรีเฟรช
+            const tMap = {};
+            (appData.teachers || []).forEach(t => { tMap[t.id] = t; });
+            const reorderedTeachers = [];
+            reordered.forEach(u => {
+                if (u.teacherId && tMap[u.teacherId]) {
+                    reorderedTeachers.push(tMap[u.teacherId]);
+                    delete tMap[u.teacherId];
+                }
+            });
+            (appData.teachers || []).forEach(t => {
+                if (tMap[t.id]) reorderedTeachers.push(t);
+            });
+            appData.teachers = reorderedTeachers;
+
+            google.script.run
+                .withSuccessHandler(res => {
+                    if (res && res.status === 'success') {
+                        Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'บันทึกลำดับผู้ใช้แล้ว', showConfirmButton: false, timer: 1400 });
+                    }
+                })
+                .reorderUsers(orderedIds, getSessionToken());
+        });
     }
 
     function renderPagination(key, totalPages, currentPage, container) {
