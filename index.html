@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบค้นหาตารางสอนและจัดครูสอนแทน</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.20.0/jquery.validate.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.20.0/additional-methods.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body class="flex flex-col h-screen overflow-hidden">
+    
+    <!-- ================= 1. ส่วนหน้า LOGIN หลัก ================= -->
+    <div id="login-page" class="fixed inset-0 bg-primary flex items-center justify-center z-50 p-4 transition-colors duration-300">
+        <button id="theme-toggle-login" class="theme-toggle-btn absolute top-4 right-4 p-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition-colors">
+            <i class="fa-solid fa-sun text-xl"></i>
+        </button>
+        <div class="bg-navy-main p-8 rounded-xl shadow-2xl w-full max-w-sm mx-auto border border-navy-light text-center">
+            <i id="login-icon-default" class="fa-solid fa-shield-halved text-5xl text-blue-400 mb-4"></i>
+            <img id="login-logo-img" src="" alt="School Logo" class="hidden mx-auto h-24 mb-4 object-contain">
+            <h2 class="text-3xl font-bold text-navy-light mb-6">ระบบจัดครูสอนแทน</h2>
+            <form id="login-form">
+                <div class="mb-4 text-left">
+                    <label for="username" class="block text-navy-muted text-sm font-bold mb-2">ชื่อผู้ใช้:</label>
+                    <input type="text" id="username" name="username" class="w-full py-2 px-3 leading-tight" required>
+                </div>
+                <div class="mb-6 text-left">
+                    <label for="password" class="block text-navy-muted text-sm font-bold mb-2">รหัสผ่าน:</label>
+                    <input type="password" id="password" name="password" class="w-full py-2 px-3 mb-3 leading-tight" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-full">เข้าสู่ระบบ</button>
+            </form>
+            <div class="mt-3">
+                <button type="button" onclick="openRegisterModal()" class="btn btn-secondary w-full">สมัครสมาชิก</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="main-app-page" class="hidden flex flex-col h-full w-full">
+                <!-- Header -->
+        <header class="bg-navy-header p-4 shadow-lg sticky top-0 z-50 flex items-center justify-between">
+            <div class="flex items-center">
+                <button id="menu-toggle" class="md:hidden mr-4 p-2 rounded-md hover:bg-navy-main">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+                <h1 class="text-xl md:text-2xl font-bold text-navy-accent">ระบบจัดครูสอนแทน</h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <span id="current-user-display" class="text-sm text-right text-navy-light"></span>
+                <div class="relative">
+                    <button id="notification-bell"
+                        class="p-2 rounded-full hover:bg-navy-main text-navy-muted transition-colors">
+                        <i class="fa-solid fa-bell text-xl"></i>
+                        <span id="notification-badge"
+                            class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center"></span>
+                    </button>
+                    <div id="notification-dropdown"
+                        class="hidden absolute right-0 mt-2 w-80 bg-navy-card rounded-lg shadow-xl border border-navy-light z-50">
+                        <div class="p-3 border-b border-navy-light">
+                            <h4 class="font-semibold text-navy-light">การแจ้งเตือน</h4>
+                        </div>
+                        <div id="notification-list" class="p-2 max-h-96 overflow-y-auto"></div>
+                    </div>
+                </div>
+                <button id="theme-toggle"
+                    class="theme-toggle-btn p-2 rounded-full hover:bg-navy-main transition-colors">
+                    <i class="fa-solid fa-sun text-xl"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="flex flex-1 overflow-hidden relative">
+                        <!-- Sidebar -->
+            <aside id="sidebar"
+                class="w-64 flex-shrink-0 p-4 h-full overflow-y-auto transform -translate-x-full md:translate-x-0 absolute inset-y-0 left-0 md:relative z-40 bg-navy-header border-r border-navy-light">
+                <nav>
+                    <ul class="flex flex-col space-y-1 text-base">
+                        
+                        <!-- ทั่วไป -->
+                        <li><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('dashboard', this)">
+                            <i class="fa-solid fa-house w-6 text-center text-sky-400"></i><span>หน้าหลัก</span></a>
+                        </li>
+                        
+                        <li class="my-2 border-t border-navy-light/50"></li>
+
+                        <!-- 1. งานวิชาการ (Submenu) -->
+                        <li data-roles="admin,academic_head,personnel_head,teacher">
+                            <button type="button" class="flex items-center justify-between w-full py-2 px-3 rounded-md hover:bg-navy-main transition-colors text-navy-muted hover:text-navy-light" onclick="toggleSubmenu('submenu-academic', this)">
+                                <div class="flex items-center space-x-3">
+                                    <i class="fa-solid fa-graduation-cap w-6 text-center text-purple-400"></i>
+                                    <span class="font-semibold text-sm uppercase tracking-wider">งานวิชาการ</span>
+                                </div>
+                                <i class="fa-solid fa-chevron-down text-xs transition-transform duration-200 submenu-icon"></i>
+                            </button>
+                            <ul id="submenu-academic" class="flex flex-col space-y-1 pl-6 mt-1 hidden">
+                                <li data-roles="admin,academic_head,personnel_head,teacher"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('schedules', this)">
+                                    <i class="fa-solid fa-calendar-alt w-5 text-center text-indigo-400"></i><span class="text-sm">ตารางสอน</span></a>
+                                </li>
+                                <li data-roles="admin,academic_head,personnel_head,teacher"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('swap-classes', this)">
+                                    <i class="fa-solid fa-rotate w-5 text-center text-orange-400"></i><span class="text-sm">หาคู่แลกคาบสอน</span></a>
+                                </li>
+                                <li data-roles="admin,academic_head"><a href="#" data-target="substitutions" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('substitutions', this)">
+                                    <i class="fa-solid fa-people-arrows w-5 text-center text-teal-400"></i><span class="text-sm">จัดสอนแทน</span></a>
+                                </li>
+                                <li data-roles="academic_head"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('leave-manage', this)">
+                                    <i class="fa-solid fa-user-check w-5 text-center text-blue-400"></i><span class="text-sm">จัดการการลา <span class="text-xs text-navy-muted">(ยืนยันสอนแทน)</span></span></a>
+                                </li>
+                                <li data-roles="admin,academic_head,personnel_head"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('finder', this)">
+                                    <i class="fa-solid fa-magnifying-glass w-5 text-center text-pink-400"></i><span class="text-sm">เครื่องมือค้นหา</span></a>
+                                </li>
+                                <li data-roles="admin,academic_head"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('all-substitutions', this)">
+                                    <i class="fa-solid fa-clock-rotate-left w-5 text-center text-violet-400"></i><span class="text-sm">ประวัติการสอนแทน</span></a>
+                                </li>
+                                <li data-roles="admin,academic_head"><a href="#" data-target="print-form" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('print-form', this)">
+                                    <i class="fa-solid fa-print w-5 text-center text-red-400"></i><span class="text-sm">พิมพ์ใบสอนแทน</span></a>
+                                </li>
+                                <li data-roles="admin,academic_head,personnel_head,teacher"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('reports', this)">
+                                    <i class="fa-solid fa-chart-pie w-5 text-center text-rose-400"></i><span class="text-sm">รายงาน</span></a>
+                                </li>
+                            </ul>
+                        </li>
+
+                        <!-- 2. งานบุคลากร (Submenu) -->
+                        <li data-roles="admin,academic_head,personnel_head,teacher">
+                            <button type="button" class="flex items-center justify-between w-full py-2 px-3 rounded-md hover:bg-navy-main transition-colors text-navy-muted hover:text-navy-light" onclick="toggleSubmenu('submenu-personnel', this)">
+                                <div class="flex items-center space-x-3">
+                                    <i class="fa-solid fa-id-card-clip w-6 text-center text-pink-400"></i>
+                                    <span class="font-semibold text-sm uppercase tracking-wider">งานบุคลากร</span>
+                                </div>
+                                <i class="fa-solid fa-chevron-down text-xs transition-transform duration-200 submenu-icon"></i>
+                            </button>
+                            <ul id="submenu-personnel" class="flex flex-col space-y-1 pl-6 mt-1 hidden">
+                                <li id="menu-item-leave-request" data-roles="admin,academic_head,personnel_head,teacher"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('leave-request', this)">
+                                    <i class="fa-solid fa-calendar-minus w-5 text-center text-pink-400"></i><span class="text-sm">แจ้งลางาน</span></a>
+                                </li>
+                                <li data-roles="admin,personnel_head"><a href="#" data-target="leave-manage-personnel" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('leave-manage', this)">
+                                    <i class="fa-solid fa-clipboard-check w-5 text-center text-blue-400"></i><span class="text-sm">จัดการการลา <span class="text-xs text-navy-muted">(ยืนยันการลา)</span></span></a>
+                                </li>
+                                <li data-roles="admin,personnel_head"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('leave-history', this)">
+                                    <i class="fa-solid fa-clock-rotate-left w-5 text-center text-violet-400"></i><span class="text-sm">ประวัติการลา</span></a>
+                                </li>
+                                <li data-roles="admin,personnel_head"><a href="#" data-target="print-leave-summary" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('print-leave-summary', this)">
+                                    <i class="fa-solid fa-file-pdf w-5 text-center text-orange-400"></i><span class="text-sm">พิมพ์สรุปการลา</span></a>
+                                </li>
+                            </ul>
+                        </li>
+                        
+                        <li data-roles="admin,academic_head,personnel_head" class="my-2 border-t border-navy-light/50"></li>
+
+                        <!-- 3. จัดการระบบ (Submenu) -->
+                        <li data-roles="admin,academic_head,personnel_head">
+                            <button type="button" class="flex items-center justify-between w-full py-2 px-3 rounded-md hover:bg-navy-main transition-colors text-navy-muted hover:text-navy-light" onclick="toggleSubmenu('submenu-system', this)">
+                                <div class="flex items-center space-x-3">
+                                    <i class="fa-solid fa-server w-6 text-center text-gray-400"></i>
+                                    <span class="font-semibold text-sm uppercase tracking-wider">จัดการระบบ</span>
+                                </div>
+                                <i class="fa-solid fa-chevron-down text-xs transition-transform duration-200 submenu-icon"></i>
+                            </button>
+                            <ul id="submenu-system" class="flex flex-col space-y-1 pl-6 mt-1 hidden">
+                                <li data-roles="admin,personnel_head"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('users', this)">
+                                    <i class="fa-solid fa-users-cog w-5 text-center text-amber-400"></i><span class="text-sm">จัดการผู้ใช้</span></a>
+                                </li>
+                                <li data-roles="admin,academic_head"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('learningAreas', this)">
+                                    <i class="fa-solid fa-shapes w-5 text-center text-cyan-400"></i><span class="text-sm">จัดการกลุ่มสาระฯ</span></a>
+                                </li>
+                                <li data-roles="admin,academic_head"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('subjects', this)">
+                                    <i class="fa-solid fa-book w-5 text-center text-lime-400"></i><span class="text-sm">จัดการวิชา</span></a>
+                                </li>
+                                <li data-roles="admin,academic_head"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('classrooms', this)">
+                                    <i class="fa-solid fa-school w-5 text-center text-orange-400"></i><span class="text-sm">จัดการห้องเรียน</span></a>
+                                </li>
+                                <li data-roles="admin"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('settings', this)">
+                                    <i class="fa-solid fa-gear w-5 text-center text-gray-400"></i><span class="text-sm">ตั้งค่า</span></a>
+                                </li>
+                            </ul>
+                        </li>
+                        
+                        <li class="mt-6 pt-4 border-t border-navy-light"></li>
+                        <li><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-red-500 hover:text-white text-red-400 transition-colors" onclick="logout()">
+                            <i class="fa-solid fa-right-from-bracket w-6 text-center"></i><span>ออกจากระบบ</span></a>
+                        </li>
+                    </ul>
+                </nav>
+            </aside>
+
+
+            <div id="sidebar-backdrop" class="fixed inset-0 bg-black bg-opacity-50 z-30 hidden md:hidden"></div>
+
+            <!-- Main Content -->
+            <main class="flex-grow min-w-0 p-4 md:p-6 overflow-y-auto">
+                <section id="dashboard" class="current-section"></section>
+
+                <section id="list-management-section" class="hidden">
+                    <div class="bg-navy-card p-6 rounded-xl shadow-lg">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
+                            <h2 id="list-title" class="text-2xl font-semibold text-navy-light"></h2>
+                            <div id="list-management-buttons" class="flex gap-2 flex-wrap">
+                                <button id="import-csv-btn" class="btn btn-secondary text-sm"><i
+                                        class="fa-solid fa-file-import mr-2"></i>นำเข้า CSV</button>
+                                <button id="export-csv-btn" class="btn btn-secondary text-sm"><i
+                                        class="fa-solid fa-file-export mr-2"></i>ส่งออก CSV</button>
+                                <button id="add-new-item-btn" class="btn btn-primary"></button>
+                            </div>
+                        </div>
+                        <div id="search-filter-container" class="mb-4"></div>
+                        <input type="file" id="csv-import-input" class="hidden" accept=".csv">
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full">
+                                <thead id="list-table-head"
+                                    class="table-header text-navy-muted uppercase text-sm leading-normal"></thead>
+                                <tbody id="list-table-body" class="text-navy-light text-sm font-light"></tbody>
+                            </table>
+                        </div>
+                        <div id="pagination-container"
+                            class="hidden mt-4 flex flex-col sm:flex-row justify-between items-center gap-4"></div>
+                    </div>
+                </section>
+
+                <section id="schedules" class="hidden">
+                    <div class="bg-navy-card p-6 rounded-xl shadow-lg">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
+                            <h2 class="text-2xl font-semibold text-navy-light">จัดการตารางสอน</h2>
+                            <div id="schedule-management-buttons" class="flex gap-2 flex-wrap">
+                                <button id="import-schedule-csv-btn" class="btn btn-secondary text-sm"><i
+                                        class="fa-solid fa-file-import mr-2"></i>นำเข้าตารางสอน (CSV)</button>
+                                <button id="export-schedule-csv-btn" class="btn btn-secondary text-sm"><i
+                                        class="fa-solid fa-file-export mr-2"></i>ส่งออกทั้งหมด (CSV)</button>
+                            </div>
+                        </div>
+                        <input type="file" id="schedule-csv-import-input" class="hidden" accept=".csv">
+
+                        <div class="mb-4 mt-4 border-t border-navy-light pt-4">
+                            <div id="schedule-teacher-selector-div">
+                                <label for="schedule-teacher-select"
+                                    class="block text-navy-muted text-sm font-bold mb-2">แสดงตารางสอนของ:</label>
+                                <select id="schedule-teacher-select" class="w-full md:w-1/3 py-2 px-3"></select>
+                            </div>
+                            <div id="schedule-teacher-display" class="hidden">
+                                <p class="text-navy-muted text-sm font-bold mb-2">ตารางสอนของ:</p>
+                                <p class="text-xl font-semibold text-navy-light" id="schedule-teacher-name-static"></p>
+                            </div>
+                        </div>
+                        <div id="schedule-grid-container" class="hidden">
+                            <h3 class="text-xl font-semibold text-navy-light mb-3">ตารางสอนของ <span
+                                    id="selected-teacher-name" class="text-navy-accent"></span></h3>
+                            <div id="schedule-mobile-view" class="md:hidden mb-4"></div>
+                            <div class="hidden md:block overflow-x-auto">
+                                <table class="min-w-full text-xs md:text-sm">
+                                    <thead class="table-header text-navy-muted uppercase">
+                                        <tr id="schedule-grid-header">
+                                            <!-- Generated by JS -->
+                                        </tr>
+                                    </thead>
+                                    <tbody id="schedule-grid-body" class="text-navy-light"></tbody>
+                                </table>
+                            </div>
+                            <button id="edit-schedule-grid-btn" class="mt-4 btn btn-secondary"><i
+                                    class="fa-solid fa-pen mr-2"></i>แก้ไขตารางสอน</button>
+                            <button id="save-schedule-grid-btn" class="mt-4 btn btn-primary hidden"><i
+                                    class="fa-solid fa-save mr-2"></i>บันทึกตารางสอนที่แสดง</button>
+                        </div>
+                    </div>
+                </section>
+                
+                <section id="leave-request" class="hidden">
+                    <div class="bg-navy-card p-6 rounded-xl shadow-lg mb-6">
+                        <h2 class="text-2xl font-semibold text-navy-light mb-4">แจ้งลางาน</h2>
+                        <form id="leave-request-form"
+                            class="bg-navy-main p-4 rounded-xl border border-navy-light shadow-sm max-w-2xl">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label for="leave-start-date"
+                                        class="block text-navy-muted text-sm font-bold mb-2">ตั้งแต่วันที่:</label>
+                                    <input type="date" id="leave-start-date"
+                                        class="w-full py-2 px-3"
+                                        required>
+                                </div>
+                                <div>
+                                    <label for="leave-end-date"
+                                        class="block text-navy-muted text-sm font-bold mb-2">ถึงวันที่:</label>
+                                    <input type="date" id="leave-end-date"
+                                        class="w-full py-2 px-3"
+                                        required>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label for="leave-type-select"
+                                        class="block text-navy-muted text-sm font-bold mb-2">ประเภทการลา:</label>
+                                    <select id="leave-type-select"
+                                        class="w-full py-2 px-3"
+                                        required>
+                                        <option value="ป่วย">ลาป่วย</option>
+                                        <option value="กิจส่วนตัว">ลากิจส่วนตัว</option>
+                                        <option value="คลอดบุตร">ลาคลอดบุตร</option>
+                                        <option value="ไปราชการ">ไปราชการ</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="leave-period-select"
+                                        class="block text-navy-muted text-sm font-bold mb-2">ช่วงเวลาที่ลา:</label>
+                                    <select id="leave-period-select"
+                                        class="w-full py-2 px-3"
+                                        required>
+                                        <option value="full">เต็มวัน</option>
+                                        <option value="morning">ครึ่งวันเช้า</option>
+                                        <option value="afternoon">ครึ่งวันบ่าย</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label for="leave-contact-phone"
+                                        class="block text-navy-muted text-sm font-bold mb-2">เบอร์โทรศัพท์ติดต่อระหว่างลา:</label>
+                                    <input type="tel" id="leave-contact-phone"
+                                        class="w-full py-2 px-3"
+                                        required>
+                                </div>
+                            </div>
+                            <div class="mb-4">
+                                <label for="leave-contact-address"
+                                    class="block text-navy-muted text-sm font-bold mb-2">ที่อยู่ติดต่อระหว่างลา:</label>
+                                <textarea id="leave-contact-address" rows="2"
+                                    class="w-full py-2 px-3"
+                                    placeholder="บ้านเลขที่ หมู่ ซอย ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์" required></textarea>
+                            </div>
+                            <div class="mb-4">
+                                <label for="leave-reason-input"
+                                    class="block text-navy-muted text-sm font-bold mb-2">เหตุผลการลา:</label>
+                                <textarea id="leave-reason-input" rows="2"
+                                    class="w-full py-2 px-3"
+                                    placeholder="เช่น ลากิจ, ลาป่วย, ไปราชการ..." required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary"><i
+                                    class="fa-solid fa-paper-plane mr-2"></i>ส่งแจ้งลางาน</button>
+                        </form>
+                    </div>
+                    <div class="bg-navy-card p-6 rounded-xl shadow-lg">
+                        <h3 class="text-xl font-semibold text-navy-light mb-4">ประวัติการลาของคุณ</h3>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full text-sm">
+                                <thead class="table-header text-navy-muted uppercase">
+                                    <tr>
+                                        <th class="py-3 px-4 text-left">วันที่ลา</th>
+                                        <th class="py-3 px-4 text-left">เหตุผล</th>
+                                        <th class="py-3 px-4 text-center">สถานะ</th>
+                                        <th class="py-3 px-4 text-center">พิมพ์ใบลา</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="my-leaves-table-body" class="text-navy-light">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="leave-manage" class="hidden">
+                    <div class="bg-navy-card p-6 rounded-xl shadow-lg mb-6">
+                        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                            <h2 class="text-2xl font-semibold text-navy-light">จัดการการลา (ฝ่ายวิชาการ)</h2>
+                        </div>
+                        
+                        <!-- Search and Filter -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 bg-navy-main p-4 rounded-lg border border-navy-light/50">
+                            <div>
+                                <label for="leave-manage-search" class="block text-navy-muted text-sm font-bold mb-2">ค้นหาชื่อครู/เหตุผล:</label>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                        <i class="fa-solid fa-search text-navy-muted"></i>
+                                    </div>
+                                    <input type="text" id="leave-manage-search" class="w-full py-2 pl-10 px-3" placeholder="ค้นหา...">
+                                </div>
+                            </div>
+                            <div>
+                                <label for="leave-manage-status" class="block text-navy-muted text-sm font-bold mb-2">สถานะ:</label>
+                                <select id="leave-manage-status" class="w-full py-2 px-3">
+                                    <option value="">ทั้งหมด</option>
+                                    <option value="pending">รอดำเนินการ</option>
+                                    <option value="arranged">จัดสอนแทนแล้ว</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="leave-manage-date" class="block text-navy-muted text-sm font-bold mb-2">วันที่:</label>
+                                <input type="date" id="leave-manage-date" class="w-full py-2 px-3">
+                            </div>
+                        </div>
+
+                        <!-- Data Container -->
+                        <div id="all-leaves-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                            <!-- Cards Populated by JS -->
+                        </div>
+                        
+                        <!-- Empty State Container -->
+                        <div id="leave-manage-empty" class="hidden text-center py-10 bg-navy-main rounded-lg border border-navy-light/50 border-dashed">
+                            <i class="fa-solid fa-clipboard-list text-4xl text-navy-muted mb-3"></i>
+                            <p class="text-navy-muted text-lg">ไม่พบข้อมูลการลาตามเงื่อนไขที่เลือก</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="leave-history" class="hidden">
+                    <div class="bg-navy-card p-6 rounded-xl shadow-lg mb-6">
+                        <h2 class="text-2xl font-semibold text-navy-light mb-6">ประวัติการลารายบุคคล</h2>
+
+                        <!-- Filters -->
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6 bg-navy-main p-4 rounded-lg border border-navy-light/50 items-end">
+                            <div class="md:col-span-2">
+                                <label for="leave-history-teacher-select" class="block text-navy-muted text-sm font-bold mb-2">เลือกครู/บุคลากร:</label>
+                                <select id="leave-history-teacher-select" class="w-full py-2 px-3"></select>
+                            </div>
+                            <div>
+                                <label for="leave-history-start-date" class="block text-navy-muted text-sm font-bold mb-2">ตั้งแต่วันที่:</label>
+                                <input type="date" id="leave-history-start-date" class="w-full py-2 px-3">
+                            </div>
+                            <div>
+                                <label for="leave-history-end-date" class="block text-navy-muted text-sm font-bold mb-2">ถึงวันที่:</label>
+                                <input type="date" id="leave-history-end-date" class="w-full py-2 px-3">
+                            </div>
+                        </div>
+                        <button id="btn-search-leave-history" class="btn btn-primary mb-6"><i class="fa-solid fa-magnifying-glass mr-2"></i>ค้นหา</button>
+
+                        <!-- Summary Cards -->
+                        <div id="leave-history-summary-cards" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                            <div class="bg-navy-main p-4 rounded-lg border border-navy-light/50 text-center">
+                                <p class="text-navy-muted text-sm mb-1">ลาทั้งหมดในช่วงที่เลือก</p>
+                                <h4 id="leave-history-total-count" class="text-3xl font-bold text-pink-400">0</h4>
+                                <p class="text-navy-muted text-xs mt-1">ครั้ง</p>
+                            </div>
+                            <div class="bg-navy-main p-4 rounded-lg border border-navy-light/50 text-center">
+                                <p class="text-navy-muted text-sm mb-1">ประเภทการลาที่พบบ่อยที่สุด</p>
+                                <h4 id="leave-history-top-type" class="text-2xl font-bold text-navy-light">-</h4>
+                            </div>
+                            <div class="bg-navy-main p-4 rounded-lg border border-navy-light/50 text-center">
+                                <p class="text-navy-muted text-sm mb-1">รอดำเนินการ (ในช่วงที่เลือก)</p>
+                                <h4 id="leave-history-pending-count" class="text-3xl font-bold text-yellow-400">0</h4>
+                                <p class="text-navy-muted text-xs mt-1">ครั้ง</p>
+                            </div>
+                        </div>
+
+                        <!-- Results Table -->
+                        <div id="leave-history-results" class="hidden overflow-x-auto bg-navy-main rounded-lg border border-navy-light/50">
+                            <table class="min-w-full text-left">
+                                <thead class="table-header">
+                                    <tr>
+                                        <th class="py-3 px-4">วันที่ลา</th>
+                                        <th class="py-3 px-4">ประเภทการลา</th>
+                                        <th class="py-3 px-4">เหตุผล</th>
+                                        <th class="py-3 px-4">สถานะ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="leave-history-table-body"></tbody>
+                            </table>
+                        </div>
+
+                        <!-- Empty / Prompt States -->
+                        <div id="leave-history-empty" class="hidden text-center py-10 bg-navy-main rounded-lg border border-navy-light/50 border-dashed">
+                            <i class="fa-solid fa-calendar-xmark text-4xl text-navy-muted mb-3"></i>
+                            <p class="text-navy-muted text-lg">ไม่พบข้อมูลการลาของบุคคลนี้ในช่วงเวลาที่เลือก</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="swap-classes" class="hidden">
+                    <div class="bg-navy-card p-6 rounded-xl shadow-lg mb-6">
+                        <h2 class="text-2xl font-semibold text-navy-light mb-4"><span
+                                class="bg-indigo-500/20 text-indigo-400 w-8 h-8 inline-flex items-center justify-center rounded-full text-sm mr-2">1</span>
+                            เลือกคาบสอนของคุณ (<span id="swap-teacher-name"></span>) ที่ต้องการแลก</h2>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full text-xs md:text-sm">
+                                <thead class="table-header text-navy-muted uppercase">
+                                    <tr id="swap-schedule-grid-header"></tr>
+                                </thead>
+                                <tbody id="swap-schedule-grid-body" class="text-navy-light"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="swap-partners-section" class="hidden bg-navy-card p-6 rounded-xl shadow-lg mb-6">
+                        <h2 class="text-2xl font-semibold text-navy-light mb-4"><span
+                                class="bg-teal-500/20 text-teal-400 w-8 h-8 inline-flex items-center justify-center rounded-full text-sm mr-2">2</span>
+                            ผลการค้นหาคู่แลก: <span id="swap-target-subject-name" class="text-teal-400"></span></h2>
+                        <div id="swap-partners-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <!-- Cards generated by JS -->
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                        <div class="bg-navy-card p-6 rounded-xl shadow-lg">
+                            <h3 class="text-lg font-semibold text-navy-light mb-3"><i class="fa-solid fa-inbox text-orange-400 mr-2"></i>คำขอแลกคาบที่รอคุณตอบรับ</h3>
+                            <div id="swap-incoming-requests"></div>
+                        </div>
+                        <div class="bg-navy-card p-6 rounded-xl shadow-lg">
+                            <h3 class="text-lg font-semibold text-navy-light mb-3"><i class="fa-solid fa-paper-plane text-blue-400 mr-2"></i>คำขอที่คุณส่งไปแล้ว (รอผล)</h3>
+                            <div id="swap-outgoing-requests"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-navy-card p-6 rounded-xl shadow-lg">
+                        <h3 class="text-lg font-semibold text-navy-light mb-3"><i class="fa-solid fa-clock-rotate-left text-green-400 mr-2"></i>ประวัติการแลกคาบที่ตกลงกันแล้ว</h3>
+                        <div id="swap-agreed-history"></div>
+                    </div>
+                </section>
+
+                <section id="substitutions" class="hidden">
+                    <div class="bg-navy-card p-6 rounded-xl shadow-lg">
+                        <h2 class="text-2xl font-semibold text-navy-light mb-4">จัดครูสอนแทน</h2>
+                        <form id="absence-form" class="mb-6 bg-navy-main p-4 rounded-xl shadow-sm">
+                            <h3 class="text-xl font-semibold text-navy-light mb-3">1. ระบุข้อมูลครูที่ไม่มาสอน</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label for="absent-teacher-id"
+                                        class="block text-navy-muted text-sm font-bold mb-2">ครูผู้ไม่มาสอน:</label>
+                                    <select id="absent-teacher-id" name="absentTeacherId" class="w-full py-2 px-3"
+                                        required></select>
+                                </div>
+                                <div>
+                                    <label for="absence-date"
+                                        class="block text-navy-muted text-sm font-bold mb-2">วันที่ไม่มาสอน:</label>
+                                    <input type="date" id="absence-date" name="absenceDate" class="w-full py-2 px-3"
+                                        required>
+                                </div>
+                            </div>
+                            <div class="mb-4">
+                                <label for="absence-reason" class="block text-navy-muted text-sm font-bold mb-2">เหตุผล
+                                    (ถ้ามี):</label>
+                                <textarea id="absence-reason" name="absenceReason" rows="2"
+                                    class="w-full py-2 px-3"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary"><i
+                                    class="fa-solid fa-calendar-day mr-2"></i>แสดงตารางสอน</button>
+                        </form>
+
+                        <div id="assignment-schedule-section" class="hidden bg-navy-main p-6 rounded-xl shadow-md">
+                            <h3 class="text-xl font-semibold text-navy-light mb-3">2. มอบหมายครูสอนแทน</h3>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 border-t border-navy-light pt-4">
+                                <div>
+                                    <label for="substitute-filter-la"
+                                        class="block text-navy-muted text-sm font-bold mb-1">กรองตามกลุ่มสาระฯ:</label>
+                                    <select id="substitute-filter-la" class="sub-filter w-full py-2 px-3">
+                                        <option value="">ทุกกลุ่มสาระฯ</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="substitute-filter-level"
+                                        class="block text-navy-muted text-sm font-bold mb-1">กรองตามระดับชั้น:</label>
+                                    <select id="substitute-filter-level" class="sub-filter w-full py-2 px-3">
+                                        <option value="">ทุกระดับชั้น</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto mb-4">
+                                <table class="min-w-full">
+                                    <thead class="table-header text-navy-muted uppercase text-sm">
+                                        <tr>
+                                            <th class="py-3 px-4 text-center">คาบ</th>
+                                            <th class="py-3 px-4 text-left">วิชา</th>
+                                            <th class="py-3 px-4 text-left">ห้องเรียน</th>
+                                            <th class="py-3 px-4 text-left">เลือกครูสอนแทน</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="assignment-table-body" class="text-navy-light text-sm"></tbody>
+                                </table>
+                            </div>
+                            <button id="assign-and-notify-btn" class="btn btn-primary w-full"><i
+                                    class="fa-solid fa-paper-plane mr-2"></i>มอบหมายการสอนแทนและแจ้งเตือน</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="all-substitutions" class="hidden"></section>
+                <section id="reports" class="hidden"></section>
+
+                <section id="finder" class="hidden">
+                    <div class="bg-navy-card p-6 rounded-xl shadow-lg">
+                        <h2 class="text-2xl font-semibold text-navy-light mb-4">เครื่องมือค้นหา</h2>
+                        <div class="border-b border-navy-light mb-4">
+                            <nav class="flex space-x-4" aria-label="Tabs">
+                                <button id="find-student-tab"
+                                    class="finder-tab whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm border-transparent text-navy-muted hover:border-gray-300 hover:text-navy-light">
+                                    ค้นหาคาบว่างนักเรียน
+                                </button>
+                                <button id="find-room-tab"
+                                    class="finder-tab whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm border-transparent text-navy-muted hover:border-gray-300 hover:text-navy-light">
+                                    ค้นหาห้องเรียนว่าง
+                                </button>
+                            </nav>
+                        </div>
+                        <div id="finder-student-content" class="finder-content-pane">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label for="finder-student-classroom"
+                                        class="block text-navy-muted text-sm font-bold mb-2">เลือกห้องเรียน:</label>
+                                    <select id="finder-student-classroom" class="w-full py-2 px-3"></select>
+                                </div>
+                                <div>
+                                    <label for="finder-student-day"
+                                        class="block text-navy-muted text-sm font-bold mb-2">เลือกวัน:</label>
+                                    <select id="finder-student-day" class="w-full py-2 px-3"></select>
+                                </div>
+                            </div>
+                            <div id="finder-student-results" class="mt-6"></div>
+                        </div>
+                        <div id="finder-room-content" class="finder-content-pane hidden">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label for="finder-room-day"
+                                        class="block text-navy-muted text-sm font-bold mb-2">เลือกวัน:</label>
+                                    <select id="finder-room-day" class="w-full py-2 px-3"></select>
+                                </div>
+                                <div>
+                                    <label for="finder-room-period"
+                                        class="block text-navy-muted text-sm font-bold mb-2">เลือกคาบ:</label>
+                                    <select id="finder-room-period" class="w-full py-2 px-3"></select>
+                                </div>
+                            </div>
+                            <div id="finder-room-results" class="mt-6"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="print-form" class="hidden">
+                    <div class="bg-navy-card p-6 rounded-xl shadow-lg max-w-3xl mx-auto">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-2xl font-semibold text-navy-light">พิมพ์ใบสอนแทน (PDF)</h2>
+                            <button id="print-doc-btn" class="btn btn-primary hidden"><i
+                                    class="fa-solid fa-print mr-2"></i>พิมพ์เอกสาร (Print)</button>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-4">
+                            <div>
+                                <label for="print-form-date"
+                                    class="block text-navy-muted text-sm font-bold mb-2">เลือกวันที่
+                                    (เว้นว่างเพื่อเลือกทุกวัน):</label>
+                                <input type="date" id="print-form-date" class="w-full py-2 px-3">
+                            </div>
+                            <div>
+                                <label for="print-form-teacher"
+                                    class="block text-navy-muted text-sm font-bold mb-2">เลือกครูที่ขาดสอน:</label>
+                                <select id="print-form-teacher" class="w-full py-2 px-3"></select>
+                            </div>
+                        </div>
+                        <div id="print-form-details" class="mt-6 hidden">
+                            <h3 class="text-lg font-semibold text-navy-light mb-3">รายการสอนแทนที่พบ:</h3>
+                            <div id="print-form-table-container" class="overflow-x-auto mb-4"></div>
+                        </div>
+                        <div id="print-form-no-data" class="mt-6 hidden text-center text-navy-muted p-4">
+                            <p>ไม่พบข้อมูลการสอนแทนสำหรับวันที่และครูที่เลือก</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="print-leave-summary" class="hidden">
+                    <div class="bg-navy-card p-6 rounded-xl shadow-lg max-w-4xl mx-auto">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-2xl font-semibold text-navy-light">พิมพ์สรุปการลา (PDF)</h2>
+                            <button id="btn-print-leave-summary" class="btn btn-primary hidden"><i
+                                    class="fa-solid fa-print mr-2"></i>พิมพ์รายงาน (Print)</button>
+                        </div>
+                        
+                        <div class="bg-navy-main p-4 rounded-lg border border-navy-light/50 mb-6">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-end">
+                                <div>
+                                    <label class="block text-navy-muted text-sm font-bold mb-2">รูปแบบรายงาน:</label>
+                                    <select id="leave-summary-type" class="w-full py-2 px-3">
+                                        <option value="daily">รายวัน</option>
+                                        <option value="monthly">รายเดือน</option>
+                                    </select>
+                                </div>
+                                <div id="leave-summary-date-container">
+                                    <label for="leave-summary-date" class="block text-navy-muted text-sm font-bold mb-2">เลือกวันที่:</label>
+                                    <input type="date" id="leave-summary-date" class="w-full py-2 px-3">
+                                </div>
+                                <div id="leave-summary-month-container" class="hidden">
+                                    <label for="leave-summary-month" class="block text-navy-muted text-sm font-bold mb-2">เลือกเดือนและปี:</label>
+                                    <input type="month" id="leave-summary-month" class="w-full py-2 px-3">
+                                </div>
+                                <div>
+                                    <button id="btn-search-leave-summary" class="btn btn-secondary w-full h-[42px]"><i class="fa-solid fa-magnifying-glass mr-2"></i>ค้นหาข้อมูล</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="leave-summary-preview" class="hidden">
+                            <h3 class="text-lg font-semibold text-navy-light mb-3" id="leave-summary-preview-title">ตัวอย่างข้อมูลสรุปการลา:</h3>
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full text-sm">
+                                    <thead class="table-header text-navy-muted uppercase">
+                                        <tr>
+                                            <th class="py-3 px-4 text-left">ลำดับ</th>
+                                            <th class="py-3 px-4 text-left">ชื่อ - นามสกุล</th>
+                                            <th class="py-3 px-4 text-left">รายละเอียดการลา</th>
+                                            <th class="py-3 px-4 text-center">รวมวันลา (วัน)</th>
+                                            <th class="py-3 px-4 text-center">รายละเอียด</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="leave-summary-preview-body" class="text-navy-light">
+                                        <!-- Populated by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div id="leave-summary-no-data" class="hidden text-center py-10 bg-navy-main rounded-lg border border-navy-light/50 border-dashed mt-6">
+                            <i class="fa-solid fa-folder-open text-4xl text-navy-muted mb-3"></i>
+                            <p class="text-navy-muted text-lg">ไม่พบข้อมูลการลาตามเงื่อนไขที่เลือก</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="settings" class="hidden">
+                    <div class="max-w-4xl mx-auto space-y-6">
+                        <div class="bg-navy-card p-6 rounded-xl shadow-lg">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-2xl font-semibold text-navy-light">ตั้งค่าระบบ</h2>
+                        </div>
+                        <div class="space-y-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label for="setting-school-logo-file"
+                                        class="block text-navy-muted text-sm font-bold mb-2">อัปโหลดโลโก้โรงเรียน</label>
+                                    <input type="file" id="setting-school-logo-file" accept="image/*"
+                                        class="w-full py-2 px-3 bg-white dark:bg-[#1a1c23] border border-gray-300 dark:border-gray-700 rounded-md">
+                                    <p class="text-xs text-gray-500 mt-1">อัปโหลดไฟล์รูปภาพเพื่อใช้ในใบรายงาน PDF
+                                        (จะเก็บใน Google Drive อัตโนมัติ)</p>
+                                </div>
+                                <div>
+                                    <label for="setting-school-name"
+                                        class="block text-navy-muted text-sm font-bold mb-2">ชื่อโรงเรียน</label>
+                                    <input type="text" id="setting-school-name"
+                                        placeholder="เช่น โรงเรียนบ้านประถมศึกษา" class="w-full py-2 px-3">
+                                </div>
+                                <div>
+                                    <label for="setting-department-name"
+                                        class="block text-navy-muted text-sm font-bold mb-2">สังกัด / เขตพื้นที่</label>
+                                    <input type="text" id="setting-department-name"
+                                        placeholder="เช่น สำนักงานเขตพื้นที่การศึกษาประถมศึกษา"
+                                        class="w-full py-2 px-3">
+                                </div>
+                                <div>
+                                    <label for="setting-academic-head-name"
+                                        class="block text-navy-muted text-sm font-bold mb-2">ชื่อหัวหน้าวิชาการ</label>
+                                    <input type="text" id="setting-academic-head-name"
+                                        placeholder="ชื่อ-นามสกุล หัวหน้าวิชาการ" class="w-full py-2 px-3">
+                                </div>
+                                <div>
+                                    <label for="setting-personnel-head-name"
+                                        class="block text-navy-muted text-sm font-bold mb-2">ชื่อหัวหน้างานฝ่ายบุคลากร</label>
+                                    <input type="text" id="setting-personnel-head-name"
+                                        placeholder="ชื่อ-นามสกุล หัวหน้างานฝ่ายบุคลากร" class="w-full py-2 px-3">
+                                </div>
+                                <div>
+                                    <label for="setting-deputy-director-name"
+                                        class="block text-navy-muted text-sm font-bold mb-2">ชื่อรองผู้อำนวยการ</label>
+                                    <input type="text" id="setting-deputy-director-name"
+                                        placeholder="ชื่อ-นามสกุล รองผู้อำนวยการ" class="w-full py-2 px-3">
+                                </div>
+                                <div>
+                                    <label for="setting-director-name"
+                                        class="block text-navy-muted text-sm font-bold mb-2">ชื่อผู้อำนวยการโรงเรียน</label>
+                                    <input type="text" id="setting-director-name"
+                                        placeholder="ชื่อ-นามสกุล ผู้อำนวยการโรงเรียน" class="w-full py-2 px-3">
+                                </div>
+                            </div>
+
+                            <hr class="border-navy-light my-4">
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div class="col-span-full bg-navy-main p-4 rounded-lg border border-navy-light">
+                                    <label class="flex items-center space-x-3 cursor-pointer">
+                                        <input type="checkbox" id="setting-allow-schedule-edit"
+                                            class="form-checkbox h-5 w-5 text-indigo-600 rounded bg-white dark:bg-[#1a1c23] border-gray-300 dark:border-gray-700">
+                                        <span
+                                            class="text-navy-light font-bold text-lg">เปิดให้เพิ่มและแก้ไขตารางสอน</span>
+                                    </label>
+                                    <p class="text-sm text-navy-muted mt-1 ml-8">หากปิดระบบนี้
+                                        ครูผู้สอนจะไม่สามารถแก้ไขตารางสอนของตนเองได้ (เฉพาะแอดมินเท่านั้นที่แก้ได้)</p>
+                                </div>
+                            </div>
+
+
+                            <div class="text-right">
+                                <button id="save-settings-btn" class="btn btn-primary">
+                                    <i class="fa-solid fa-save mr-2"></i>บันทึกการตั้งค่า
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- LINE OA Hybrid Settings Card -->
+                    <div class="bg-navy-card p-6 rounded-xl shadow-lg border border-emerald-500/30">
+                        <div class="flex items-center gap-2 mb-4 pb-3 border-b border-navy-light">
+                            <i class="fa-brands fa-line text-2xl text-emerald-400"></i>
+                            <h3 class="text-xl font-bold text-navy-light">ช่องทางเชื่อมต่อ LINE OA แบบไฮบริด (แชทส่วนตัว 1-ต่อ-1 + ลำโพงประกาศเข้ากลุ่มทางเดียว)</h3>
+                        </div>
+
+                        <div class="p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-sm text-navy-light mb-5 space-y-1.5">
+                            <p class="font-semibold text-emerald-400">หลักการทำงานแบบไฮบริด:</p>
+                            <p>• <strong>แชทส่วนตัว (1-ต่อ-1 กับ OA):</strong> ครูแอดเพื่อนแล้วพิมพ์ <code>ผูกบัญชี &lt;ชื่อผู้ใช้&gt;</code> เพื่อยืนยันตัวตน ใช้เมนูโต้ตอบดูตารางสอนของตนเอง, เช็ครายการสอนแทน, ดูสถานะการลา และพิมพ์แจ้งลาอัตโนมัติลงเว็บ (ฟรี 100% ด้วย Reply Token ไม่เสียโควต้า)</p>
+                            <p>• <strong>กลุ่มไลน์ครู/วิชาการ (โหมดเงียบทางเดียว):</strong> ดึง OA เข้ากลุ่ม บอทจะไม่ตอบโต้แชทในกลุ่มให้รำคาญ แต่รับประกาศสรุปจัดสอนแทน/แลกคาบจากเว็บส่งเข้ากลุ่มได้ทันที พร้อมตรวจจับ Group ID อัตโนมัติ</p>
+                        </div>
+
+                        <div class="p-4 rounded-lg bg-navy-main border border-navy-light mb-5 space-y-3">
+                            <label class="block text-sm font-semibold text-navy-light"><i class="fa-solid fa-link mr-1 text-sky-400"></i>Webhook URL พร้อมรหัสความปลอดภัย (?hook=...)</label>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input type="text" id="line-webhook-url" readonly class="flex-1 py-2 px-3 text-xs font-mono bg-navy-card border border-navy-light rounded-md">
+                                <button type="button" id="btn-copy-webhook-url" class="btn bg-emerald-600 hover:bg-emerald-500 text-white text-sm whitespace-nowrap">
+                                    <i class="fa-regular fa-copy mr-1"></i>คัดลอก Webhook URL
+                                </button>
+                            </div>
+                            <label class="flex items-center gap-2 text-sm text-navy-light cursor-pointer">
+                                <input type="checkbox" id="line-enforce-hook" class="form-checkbox h-4 w-4 rounded">
+                                <span>บังคับตรวจสอบรหัสลับ <code>?hook=...</code> ก่อนรับข้อความ LINE (เปิดใช้หลังนำลิงก์ด้านบนไปวางใน LINE Developers แล้ว)</span>
+                            </label>
+                            <p class="text-xs text-navy-muted">💡 เคล็ดลับหา Group ID ง่ายๆ: เมื่อเปิด Webhook แล้ว แค่ดึง LINE OA เข้ากลุ่มครู ระบบจะตรวจจับ Group ID มาแสดงในช่องด้านล่างให้อัตโนมัติ</p>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div>
+                                <label for="line-channel-access-token" class="block text-navy-muted text-sm font-bold mb-1">LINE Channel Access Token (Long-lived) *</label>
+                                <input type="password" id="line-channel-access-token" placeholder="วาง Token ใหม่เพื่อบันทึกหรืออัปเดต (เก็บปลอดภัยใน Script Properties)" class="w-full py-2 px-3">
+                                <p id="line-token-status" class="text-xs text-navy-muted mt-1"></p>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="line-group-id" class="block text-navy-muted text-sm font-bold mb-1">LINE Group ID (สำหรับส่งประกาศเข้ากลุ่ม)</label>
+                                    <input type="text" id="line-group-id" placeholder="เช่น Cxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" class="w-full py-2 px-3 font-mono text-sm">
+                                </div>
+                                <div>
+                                    <label for="line-oa-link" class="block text-navy-muted text-sm font-bold mb-1">ลิงก์เพิ่มเพื่อน LINE OA (สำหรับแชร์ให้ครู)</label>
+                                    <input type="text" id="line-oa-link" placeholder="เช่น https://lin.ee/xxxxxxx" class="w-full py-2 px-3 text-sm">
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label for="line-web-app-url" class="block text-navy-muted text-sm font-bold mb-1">ลิงก์หน้าเว็บระบบจัดสอนแทน (สำหรับปุ่มเปิดเว็บในเมนู LINE)</label>
+                                    <input type="text" id="line-web-app-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full py-2 px-3 text-sm">
+                                </div>
+                            </div>
+
+                            <label class="flex items-center gap-2 text-sm text-navy-light cursor-pointer pt-1">
+                                <input type="checkbox" id="line-notify-group-enabled" class="form-checkbox h-4 w-4 rounded">
+                                <span>เปิดใช้งานการส่งแจ้งเตือนการจัดสอนแทน / แลกคาบ เข้ากลุ่ม LINE ผ่าน API</span>
+                            </label>
+
+                            <div class="flex flex-wrap gap-3 pt-2">
+                                <button type="button" id="btn-save-line-settings" class="btn btn-primary">
+                                    <i class="fa-solid fa-save mr-2"></i>บันทึกการตั้งค่า LINE
+                                </button>
+                                <button type="button" id="btn-test-line-group" class="btn bg-emerald-600 hover:bg-emerald-500 text-white">
+                                    <i class="fa-solid fa-paper-plane mr-2"></i>ทดสอบส่งเข้ากลุ่ม LINE
+                                </button>
+                                <button type="button" id="btn-create-rich-menu" class="btn bg-amber-500 hover:bg-amber-400 text-slate-900">
+                                    <i class="fa-solid fa-palette mr-2"></i>สร้าง & เปิดใช้ Rich Menu (6 ปุ่ม) อัตโนมัติ
+                                </button>
+                            </div>
+                            <p id="line-richmenu-status" class="text-xs text-navy-muted"></p>
+                        </div>
+                    </div>
+
+                    <!-- Bound Teachers Table Card -->
+                    <div class="bg-navy-card p-6 rounded-xl shadow-lg">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                            <h3 class="text-lg font-bold text-navy-light">
+                                <i class="fa-solid fa-user-check text-emerald-400 mr-2"></i>ครูที่ผูกบัญชี LINE OA ส่วนตัวแล้ว (<span id="line-bindings-count">0</span> คน)
+                            </h3>
+                            <button type="button" id="btn-refresh-line-bindings" class="btn btn-secondary text-sm">
+                                <i class="fa-solid fa-rotate mr-1"></i>รีเฟรชรายชื่อ
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full text-sm">
+                                <thead class="table-header text-navy-muted uppercase text-xs">
+                                    <tr>
+                                        <th class="py-3 px-4 text-left">ชื่อ LINE ครู</th>
+                                        <th class="py-3 px-4 text-left">ครูที่เชื่อมต่อ</th>
+                                        <th class="py-3 px-4 text-left">เวลาเชื่อมต่อ</th>
+                                        <th class="py-3 px-4 text-center">จัดการ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="line-bindings-tbody" class="text-navy-light divide-y divide-navy-light/50">
+                                    <tr><td colspan="4" class="py-6 text-center text-navy-muted">กำลังโหลด...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal for editing items -->
+    <div id="item-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50 hidden p-4">
+        <div class="bg-navy-card p-8 rounded-xl shadow-2xl w-full max-w-md mx-auto border border-navy-light">
+            <h3 id="modal-title" class="text-2xl font-semibold text-navy-light mb-6"></h3>
+            <form id="item-form">
+                <input type="hidden" id="item-id">
+                <input type="hidden" id="modal-data-key">
+                <div id="modal-fields" class="space-y-4"></div>
+                <div class="flex items-center justify-end mt-6 space-x-4">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">ยกเลิก</button>
+                    <button type="submit" class="btn btn-primary">บันทึก</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal for leave details -->
+    <div id="leave-details-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50 hidden p-4">
+        <div class="bg-navy-card p-6 rounded-xl shadow-2xl w-full max-w-2xl mx-auto border border-navy-light flex flex-col max-h-[90vh]">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="leave-details-modal-title" class="text-xl font-semibold text-navy-light">รายละเอียดการลา</h3>
+                <button type="button" class="text-navy-muted hover:text-white transition-colors" onclick="closeLeaveDetailsModal()">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <div class="overflow-y-auto flex-grow bg-navy-main rounded-lg border border-navy-light/50 p-4">
+                <table class="min-w-full text-sm text-left">
+                    <thead class="text-navy-muted uppercase border-b border-navy-light/50">
+                        <tr>
+                            <th class="pb-2 px-2 font-medium">วันที่ลา</th>
+                            <th class="pb-2 px-2 font-medium">เหตุผล</th>
+                            <th class="pb-2 px-2 font-medium text-center">สถานะ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leave-details-modal-body" class="text-navy-light">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+            <div class="mt-4 flex justify-end space-x-2">
+                <button type="button" class="btn btn-secondary" onclick="closeLeaveDetailsModal()">ปิด</button>
+                <button type="button" class="btn btn-primary" onclick="printCurrentTeacherDetails()">
+                    <i class="fa-solid fa-print mr-2"></i>พิมพ์รายละเอียด
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 2. MODAL สมัครสมาชิก ================= -->
+    <!-- ค้นหา id="registerModal" และเปลี่ยนบรรทัดเริ่มต้น modal เป็นดังนี้ -->
+<div id="registerModal" class="fixed inset-0 bg-gray-900 bg-opacity-75 z-50 flex justify-center items-center hidden">
+    <div class="bg-navy-card rounded-lg shadow-xl border border-navy-light/20 w-full max-w-md p-6">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-semibold text-white">ลงทะเบียนผู้ใช้งานใหม่</h3>
+            <!-- เปลี่ยน onclick="closeModal()" เป็น onclick="closeRegisterModal()" -->
+            <button type="button" onclick="closeRegisterModal()" class="text-navy-muted hover:text-white text-xl p-1"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="bg-navy-card p-6 rounded-xl shadow-2xl w-full max-w-md mx-auto border border-navy-light">
+            <h3 class="text-2xl font-semibold text-navy-light mb-6 text-center">เพิ่มข้อมูลใหม่</h3>
+            <form id="registerForm" onsubmit="handleRegisterSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-navy-muted text-sm font-bold mb-2">ชื่อผู้ใช้ (Username):</label>
+                    <input type="text" id="regUsername" required class="w-full py-2 px-3">
+                </div>
+                <div>
+                    <label class="block text-navy-muted text-sm font-bold mb-2">ชื่อที่แสดง (ชื่อ-นามสกุล):</label>
+                    <input type="text" id="regName" required class="w-full py-2 px-3">
+                </div>
+                <div>
+                    <label class="block text-navy-muted text-sm font-bold mb-2">อีเมล:</label>
+                    <input type="email" id="regEmail" required class="w-full py-2 px-3">
+                </div>
+                <div>
+                    <label class="block text-navy-muted text-sm font-bold mb-2">รหัสผ่าน:</label>
+                    <input type="password" id="regPassword" placeholder="อย่างน้อย 6 ตัวอักษร" minlength="6" required class="w-full py-2 px-3">
+                </div>
+                <div>
+                    <label class="block text-navy-muted text-sm font-bold mb-2">บทบาท:</label>
+                    <select id="regRole" class="w-full py-2 px-3">
+                        <option value="teacher">ครูผู้สอน</option>
+                        <option value="academic_head">หัวหน้าวิชาการ</option>
+                        <option value="personnel_head">หัวหน้าบุคลากร</option>
+                        <option value="admin">ผู้ดูแลระบบ</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-navy-muted text-sm font-bold mb-2">กลุ่มสาระฯ หลัก:</label>
+                    <select id="regDepartment" class="w-full py-2 px-3">
+                        <option value="">-- ไม่กำหนด --</option>
+                        <option value="la_md9he19w_z0r3rkaa7">ภาษาไทย</option>
+                        <option value="la_md9he19y_emolw7rnq">คณิตศาสตร์</option>
+                        <option value="la_md9he19y_y8cxg8tk7">วิทยาศาสตร์และเทคโนโลยี</option>
+                        <option value="la_md9he19y_sopjsy3xu">สังคมศึกษา ศาสนา และวัฒนธรรม</option>
+                        <option value="la_md9he19y_1c0xftttf">สุขศึกษาและพลศึกษา</option>
+                        <option value="la_md9he19y_x4t1lasp4">ศิลปะ</option>
+                        <option value="la_md9he19y_7wwam2ew7">การงานอาชีพ</option>
+                        <option value="la_md9he19y_mf6u5hfkl">ภาษาต่างประเทศ</option>
+                        <option value="la_md9he19y_nh3easn51">กิจกรรมพัฒนาผู้เรียน</option>
+                        <option value="la_md9he19y_zsz2hhbaz">อื่นๆ</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-navy-muted text-sm font-bold mb-2">วันเวรขายของประจำวัน (ถ้ามี):</label>
+                    <div class="grid grid-cols-3 sm:grid-cols-5 gap-2 bg-navy-card p-3 rounded-md border border-navy-light/50">
+                        <label class="flex items-center space-x-2 text-sm text-navy-light cursor-pointer">
+                            <input type="checkbox" class="reg-shop-duty-checkbox form-checkbox rounded" value="MON"><span>จันทร์</span>
+                        </label>
+                        <label class="flex items-center space-x-2 text-sm text-navy-light cursor-pointer">
+                            <input type="checkbox" class="reg-shop-duty-checkbox form-checkbox rounded" value="TUE"><span>อังคาร</span>
+                        </label>
+                        <label class="flex items-center space-x-2 text-sm text-navy-light cursor-pointer">
+                            <input type="checkbox" class="reg-shop-duty-checkbox form-checkbox rounded" value="WED"><span>พุธ</span>
+                        </label>
+                        <label class="flex items-center space-x-2 text-sm text-navy-light cursor-pointer">
+                            <input type="checkbox" class="reg-shop-duty-checkbox form-checkbox rounded" value="THU"><span>พฤหัสบดี</span>
+                        </label>
+                        <label class="flex items-center space-x-2 text-sm text-navy-light cursor-pointer">
+                            <input type="checkbox" class="reg-shop-duty-checkbox form-checkbox rounded" value="FRI"><span>ศุกร์</span>
+                        </label>
+                    </div>
+                    <p class="text-xs text-navy-muted mt-1">ครูเวรขายของจะขายในคาบที่ 3 ของวันนั้น ระบบจะไม่เลือกจัดสอนแทนในคาบนี้เป็นอันดับแรก</p>
+                </div>
+                <div class="flex justify-end space-x-3 mt-6">
+                    <button type="button" onclick="closeRegisterModal()" class="btn btn-secondary">ยกเลิก</button>
+                    <button type="submit" id="btnSubmitReg" class="btn btn-primary">บันทึก</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/gas-api.js"></script>
+    <script src="js/core.js"></script>
+    <script src="js/operations.js"></script>
+    <script src="js/events.js"></script>
+
+    <!-- ================= 3. JAVASCRIPT ควบคุมการทำงานของหน้าสมัครสมาชิก ================= -->
+    <script>
+    function openRegisterModal() {
+      document.getElementById('registerModal').classList.remove('hidden');
+    }
+
+    function closeRegisterModal() {
+      document.getElementById('registerModal').classList.add('hidden');
+      document.getElementById('registerForm').reset();
+    }
+
+    function handleRegisterSubmit(e) {
+      e.preventDefault();
+      
+      const password = document.getElementById('regPassword').value;
+      if (password.length < 6) {
+        alert('กรุณากำหนดรหัสผ่านอย่างน้อย 6 ตัวอักษร');
+        return;
+      }
+
+      const submitBtn = document.getElementById('btnSubmitReg');
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'กำลังบันทึก...';
+
+      const shopDutyDays = Array.from(document.querySelectorAll('.reg-shop-duty-checkbox:checked')).map(cb => cb.value).join(',');
+
+      const formData = {
+        username: document.getElementById('regUsername').value.trim(),
+        displayName: document.getElementById('regName').value.trim(),
+        email: document.getElementById('regEmail').value.trim(),
+        password: password,
+        role: document.getElementById('regRole').value,
+        primaryLearningAreaId: document.getElementById('regDepartment').value,
+        shopDutyDays: shopDutyDays
+      };
+
+      google.script.run
+        .withSuccessHandler(function(response) {
+          submitBtn.disabled = false;
+          submitBtn.innerText = 'บันทึก';
+          
+          if (response && response.success) {
+            alert('สมัครสมาชิกเรียบร้อยแล้ว!');
+            closeRegisterModal();
+          } else {
+            alert('เกิดข้อผิดพลาด: ' + (response ? response.message : 'ไม่ทราบสาเหตุ'));
+          }
+        })
+        .withFailureHandler(function(err) {
+          submitBtn.disabled = false;
+          submitBtn.innerText = 'บันทึก';
+          alert('การเชื่อมต่อผิดพลาด: ' + err.message);
+        })
+        .registerNewUser(formData);
+    }
+    // ==========================================
+// [ Frontend ] วางล่างสุดของไฟล์ HTML (ก่อนปิด <\/script>)
+// ==========================================
+
+document.addEventListener('DOMContentLoaded', function() {
+  // หมายเหตุ: เดิมมีโค้ดผูกปุ่ม #save-schedule-grid-btn ซ้ำอยู่ตรงนี้ด้วย
+  // ซึ่งชนกับตัวที่สมบูรณ์กว่าใน scripts.txt (ใช้ SweetAlert + รีเฟรชข้อมูลหลังบันทึก)
+  // ทำให้กดบันทึกทีเดียวยิง 2 ครั้งซ้อนกัน ขึ้นข้อความขัดแย้งกัน จึงลบส่วนซ้ำนี้ออก
+  // เหลือให้ scripts.txt เป็นตัวจัดการปุ่มนี้แต่เพียงตัวเดียว
+
+
+  // ปุ่ม "นำเข้าตารางสอน (CSV)" - เปิดหน้าต่างเลือกไฟล์
+  const importScheduleBtn = document.getElementById('import-schedule-csv-btn');
+  const scheduleCsvInput = document.getElementById('schedule-csv-import-input');
+  if (importScheduleBtn && scheduleCsvInput) {
+    importScheduleBtn.addEventListener('click', function() {
+      scheduleCsvInput.value = ''; // เคลียร์ค่าเดิม เผื่อเลือกไฟล์เดิมซ้ำ
+      scheduleCsvInput.click();
+    });
+
+    // เมื่อเลือกไฟล์แล้ว ให้อ่านและแปลง CSV แล้วส่งเข้า processScheduleCSVImport
+    scheduleCsvInput.addEventListener('change', function(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const { rows } = parseCSV(e.target.result);
+          if (!rows || rows.length === 0) {
+            alert('ไม่พบข้อมูลในไฟล์ CSV');
+            return;
+          }
+          processScheduleCSVImport(rows);
+        } catch (err) {
+          alert('ไม่สามารถอ่านไฟล์ CSV ได้ กรุณาตรวจสอบรูปแบบไฟล์: ' + err.message);
+        }
+      };
+      reader.onerror = function() {
+        alert('เกิดข้อผิดพลาดในการอ่านไฟล์');
+      };
+      reader.readAsText(file, 'UTF-8');
+    });
+  }
+
+  // ปุ่ม "ส่งออกทั้งหมด (CSV)" - ส่งออกตารางสอนทั้งหมดเป็นไฟล์ CSV
+  const exportScheduleBtn = document.getElementById('export-schedule-csv-btn');
+  if (exportScheduleBtn) {
+    exportScheduleBtn.addEventListener('click', function() {
+      if (typeof exportSchedulesCSV === 'function') {
+        exportSchedulesCSV();
+      }
+    });
+  }
+});
+
+// ฟังก์ชันส่งออกตารางสอนทั้งหมดเป็น CSV (คอลัมน์ตรงกับรูปแบบที่ใช้นำเข้า)
+function exportSchedulesCSV() {
+  if (!appData || !appData.schedules || appData.schedules.length === 0) {
+    alert('ไม่มีข้อมูลตารางสอนให้ส่งออก');
+    return;
+  }
+  const headers = ['teacherId', 'day', 'period', 'subjectId', 'classroomId'];
+  const rows = appData.schedules.map(s => headers.map(h => s[h] !== undefined && s[h] !== null ? String(s[h]) : ''));
+  const csvContent = [headers, ...rows].map(row => row.map(v => {
+    const needsQuotes = v.includes(',') || v.includes('"') || v.includes('\n');
+    const escaped = v.replace(/"/g, '""');
+    return needsQuotes ? `"${escaped}"` : escaped;
+  }).join(',')).join('\r\n');
+
+  if (typeof downloadCSV === 'function') {
+    downloadCSV(csvContent, `schedules-export-${new Date().toISOString().split('T')[0]}.csv`);
+  } else {
+    const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `schedules-export-${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+  }
+}
+
+// ฟังก์ชันแยกสำหรับเรียกใช้การส่ง CSV ตารางสอนเข้า Backend
+function processScheduleCSVImport(parsedData) {
+  const scheduleItems = parsedData.map(row => ({
+    teacherId: row.teacherId || row['รหัสครู'] || '',
+    day: row.day || row['วัน'] || '',
+    period: parseInt(row.period || row['คาบ']) || 0,
+    subjectId: row.subjectId || row['รหัสวิชา'] || '',
+    classroomId: row.classroomId || row['รหัสห้องเรียน'] || ''
+  })).filter(item => item.teacherId && item.day && item.period);
+
+  if (scheduleItems.length === 0) {
+    alert('ไม่พบข้อมูลที่ถูกต้องในไฟล์ CSV กรุณาตรวจสอบหัวคอลัมน์ (teacherId, day, period, subjectId, classroomId)');
+    return;
+  }
+
+  // หมายเหตุ: เรียกใช้ importSchedules (ฟังก์ชันฝั่ง Server ที่ทำงานสมบูรณ์แล้ว)
+  // แทน importSchedulesCSV เดิมซึ่งยังเป็นฟังก์ชันที่เขียนไม่เสร็จ (ไม่ได้บันทึกข้อมูลจริง)
+  google.script.run
+    .withSuccessHandler(() => {
+      alert('นำเข้าตารางสอนจาก CSV สำเร็จ');
+      if (typeof initializeApp === 'function') initializeApp();
+    })
+    .withFailureHandler(err => alert('เกิดข้อผิดพลาด: ' + err.message))
+    .importSchedules(scheduleItems);
+}
+    </script>
+</body>
+
+</html>

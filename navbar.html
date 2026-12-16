@@ -1,0 +1,31 @@
+        <!-- Header -->
+        <header class="bg-navy-header p-4 shadow-lg sticky top-0 z-50 flex items-center justify-between">
+            <div class="flex items-center">
+                <button id="menu-toggle" class="md:hidden mr-4 p-2 rounded-md hover:bg-navy-main">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+                <h1 class="text-xl md:text-2xl font-bold text-navy-accent">ระบบจัดครูสอนแทน</h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <span id="current-user-display" class="text-sm text-right text-navy-light"></span>
+                <div class="relative">
+                    <button id="notification-bell"
+                        class="p-2 rounded-full hover:bg-navy-main text-navy-muted transition-colors">
+                        <i class="fa-solid fa-bell text-xl"></i>
+                        <span id="notification-badge"
+                            class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center"></span>
+                    </button>
+                    <div id="notification-dropdown"
+                        class="hidden absolute right-0 mt-2 w-80 bg-navy-card rounded-lg shadow-xl border border-navy-light z-50">
+                        <div class="p-3 border-b border-navy-light">
+                            <h4 class="font-semibold text-navy-light">การแจ้งเตือน</h4>
+                        </div>
+                        <div id="notification-list" class="p-2 max-h-96 overflow-y-auto"></div>
+                    </div>
+                </div>
+                <button id="theme-toggle"
+                    class="theme-toggle-btn p-2 rounded-full hover:bg-navy-main transition-colors">
+                    <i class="fa-solid fa-sun text-xl"></i>
+                </button>
+            </div>
+        </header>

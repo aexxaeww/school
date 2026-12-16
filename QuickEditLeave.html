@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+    <title>กรอกรายละเอียดเพิ่มเติมการลา</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 16px;
+            padding: 28px 24px;
+            max-width: 440px;
+            width: 100%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+        }
+        h1 {
+            font-size: 1.3rem;
+            margin: 0 0 4px 0;
+            color: #38bdf8;
+        }
+        .subtitle {
+            color: #94a3b8;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+        }
+        .summary-box {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            line-height: 1.8;
+        }
+        .summary-box strong { color: #f1f5f9; }
+        label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #cbd5e1;
+        }
+        .field { margin-bottom: 16px; }
+        textarea, input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            background: #334155;
+            color: #f1f5f9;
+            font-family: inherit;
+            font-size: 1rem;
+        }
+        textarea:focus, input:focus {
+            outline: none;
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+        }
+        textarea { resize: vertical; min-height: 70px; }
+        button.submit-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            background: #2563eb;
+            color: white;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        button.submit-btn:hover { background: #3b82f6; }
+        button.submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .loading, .error-state {
+            text-align: center;
+            padding: 40px 0;
+            color: #94a3b8;
+        }
+        .hidden { display: none; }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <div id="loading" class="loading">กำลังโหลดข้อมูล...</div>
+        <div id="error-state" class="error-state hidden">
+            <p>❌ ไม่พบรายการลานี้ในระบบ หรือลิงก์หมดอายุแล้ว</p>
+            <p id="error-detail" style="font-size: 0.8rem; color: #64748b; word-break: break-all;"></p>
+        </div>
+        <div id="form-area" class="hidden">
+            <h1>📝 กรอกรายละเอียดเพิ่มเติม</h1>
+            <p class="subtitle">ระบุเหตุผลและเบอร์โทรติดต่อระหว่างลา (ถ้ามี)</p>
+            <div class="summary-box" id="summary-box"></div>
+            <div class="field">
+                <label for="reason">เหตุผลการลา</label>
+                <textarea id="reason" placeholder="เช่น มีไข้ ปวดท้อง ฯลฯ"></textarea>
+            </div>
+            <div class="field">
+                <label for="contactPhone">เบอร์โทรศัพท์ติดต่อระหว่างลา</label>
+                <input type="tel" id="contactPhone" placeholder="0812345678">
+            </div>
+            <div class="field">
+                <label for="contactAddress">ที่อยู่ที่ติดต่อได้ระหว่างลา</label>
+                <textarea id="contactAddress" placeholder="ไม่บังคับกรอก"></textarea>
+            </div>
+            <button class="submit-btn" id="btn-submit">บันทึกรายละเอียด</button>
+        </div>
+    </div>
+
+    <script>
+        const leaveId = <?= JSON.stringify(leaveId) ?>;
+
+        function loadLeave() {
+            google.script.run
+                .withSuccessHandler(res => {
+                    if (res && res.status === 'success') {
+                        const leave = res.data;
+                        const typeLabel = leave.leaveType ? ('ลา' + leave.leaveType) : '-';
+                        const periodLabel = leave.leavePeriod === 'morning' ? 'ครึ่งวันเช้า' : (leave.leavePeriod === 'afternoon' ? 'ครึ่งวันบ่าย' : 'เต็มวัน');
+                        const dateLabel = leave.leaveDate ? new Date(leave.leaveDate).toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' }) : '-';
+                        $('#summary-box').html(
+                            '<div><strong>ครู:</strong> ' + (leave.teacherName || '-') + '</div>' +
+                            '<div><strong>ประเภท:</strong> ' + typeLabel + '</div>' +
+                            '<div><strong>ช่วงเวลา:</strong> ' + periodLabel + '</div>' +
+                            '<div><strong>วันที่:</strong> ' + dateLabel + '</div>'
+                        );
+                        if (leave.reason && leave.reason !== 'แจ้งผ่าน LINE') $('#reason').val(leave.reason);
+                        if (leave.contactPhone) $('#contactPhone').val(leave.contactPhone);
+                        if (leave.contactAddress) $('#contactAddress').val(leave.contactAddress);
+                        $('#loading').addClass('hidden');
+                        $('#form-area').removeClass('hidden');
+                    } else {
+                        $('#loading').addClass('hidden');
+                        $('#error-detail').text((res && res.message) ? res.message : '');
+                        $('#error-state').removeClass('hidden');
+                    }
+                })
+                .withFailureHandler(err => {
+                    $('#loading').addClass('hidden');
+                    $('#error-detail').text(err ? err.message : '');
+                    $('#error-state').removeClass('hidden');
+                })
+                .getLeaveById(leaveId);
+        }
+
+        $('#btn-submit').on('click', function () {
+            const $btn = $(this);
+            $btn.prop('disabled', true).text('กำลังบันทึก...');
+            google.script.run
+                .withSuccessHandler(res => {
+                    $btn.prop('disabled', false).text('บันทึกรายละเอียด');
+                    if (res && res.status === 'success') {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'บันทึกเรียบร้อยแล้ว',
+                            text: 'ปิดหน้าต่างนี้ได้เลย',
+                            confirmButtonText: 'ตกลง'
+                        });
+                    } else {
+                        Swal.fire('เกิดข้อผิดพลาด', (res && res.message) || 'ไม่ทราบสาเหตุ', 'error');
+                    }
+                })
+                .withFailureHandler(err => {
+                    $btn.prop('disabled', false).text('บันทึกรายละเอียด');
+                    Swal.fire('เกิดข้อผิดพลาด', err.message, 'error');
+                })
+                .updateLeaveDetails(leaveId, {
+                    reason: $('#reason').val(),
+                    contactPhone: $('#contactPhone').val(),
+                    contactAddress: $('#contactAddress').val()
+                });
+        });
+
+        loadLeave();
+    </script>
+</body>
+
+</html>

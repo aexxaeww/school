@@ -1,0 +1,112 @@
+            <!-- Sidebar -->
+            <aside id="sidebar"
+                class="w-64 flex-shrink-0 p-4 h-full overflow-y-auto transform -translate-x-full md:translate-x-0 absolute inset-y-0 left-0 md:relative z-40 bg-navy-header border-r border-navy-light">
+                <nav>
+                    <ul class="flex flex-col space-y-1 text-base">
+                        
+                        <!-- ทั่วไป -->
+                        <li><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('dashboard', this)">
+                            <i class="fa-solid fa-house w-6 text-center text-sky-400"></i><span>หน้าหลัก</span></a>
+                        </li>
+                        
+                        <li class="my-2 border-t border-navy-light/50"></li>
+
+                        <!-- 1. งานวิชาการ (Submenu) -->
+                        <li data-roles="admin,academic_head,personnel_head,teacher">
+                            <button type="button" class="flex items-center justify-between w-full py-2 px-3 rounded-md hover:bg-navy-main transition-colors text-navy-muted hover:text-navy-light" onclick="toggleSubmenu('submenu-academic', this)">
+                                <div class="flex items-center space-x-3">
+                                    <i class="fa-solid fa-graduation-cap w-6 text-center text-purple-400"></i>
+                                    <span class="font-semibold text-sm uppercase tracking-wider">งานวิชาการ</span>
+                                </div>
+                                <i class="fa-solid fa-chevron-down text-xs transition-transform duration-200 submenu-icon"></i>
+                            </button>
+                            <ul id="submenu-academic" class="flex flex-col space-y-1 pl-6 mt-1 hidden">
+                                <li data-roles="admin,academic_head,personnel_head,teacher"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('schedules', this)">
+                                    <i class="fa-solid fa-calendar-alt w-5 text-center text-indigo-400"></i><span class="text-sm">ตารางสอน</span></a>
+                                </li>
+                                <li data-roles="admin,academic_head,personnel_head,teacher"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('swap-classes', this)">
+                                    <i class="fa-solid fa-rotate w-5 text-center text-orange-400"></i><span class="text-sm">หาคู่แลกคาบสอน</span></a>
+                                </li>
+                                <li data-roles="admin,academic_head"><a href="#" data-target="substitutions" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('substitutions', this)">
+                                    <i class="fa-solid fa-people-arrows w-5 text-center text-teal-400"></i><span class="text-sm">จัดสอนแทน</span></a>
+                                </li>
+                                <li data-roles="academic_head"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('leave-manage', this)">
+                                    <i class="fa-solid fa-user-check w-5 text-center text-blue-400"></i><span class="text-sm">จัดการการลา <span class="text-xs text-navy-muted">(ยืนยันสอนแทน)</span></span></a>
+                                </li>
+                                <li data-roles="admin,academic_head,personnel_head"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('finder', this)">
+                                    <i class="fa-solid fa-magnifying-glass w-5 text-center text-pink-400"></i><span class="text-sm">เครื่องมือค้นหา</span></a>
+                                </li>
+                                <li data-roles="admin,academic_head"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('all-substitutions', this)">
+                                    <i class="fa-solid fa-clock-rotate-left w-5 text-center text-violet-400"></i><span class="text-sm">ประวัติการสอนแทน</span></a>
+                                </li>
+                                <li data-roles="admin,academic_head"><a href="#" data-target="print-form" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('print-form', this)">
+                                    <i class="fa-solid fa-print w-5 text-center text-red-400"></i><span class="text-sm">พิมพ์ใบสอนแทน</span></a>
+                                </li>
+                                <li data-roles="admin,academic_head,personnel_head,teacher"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('reports', this)">
+                                    <i class="fa-solid fa-chart-pie w-5 text-center text-rose-400"></i><span class="text-sm">รายงาน</span></a>
+                                </li>
+                            </ul>
+                        </li>
+
+                        <!-- 2. งานบุคลากร (Submenu) -->
+                        <li data-roles="admin,academic_head,personnel_head,teacher">
+                            <button type="button" class="flex items-center justify-between w-full py-2 px-3 rounded-md hover:bg-navy-main transition-colors text-navy-muted hover:text-navy-light" onclick="toggleSubmenu('submenu-personnel', this)">
+                                <div class="flex items-center space-x-3">
+                                    <i class="fa-solid fa-id-card-clip w-6 text-center text-pink-400"></i>
+                                    <span class="font-semibold text-sm uppercase tracking-wider">งานบุคลากร</span>
+                                </div>
+                                <i class="fa-solid fa-chevron-down text-xs transition-transform duration-200 submenu-icon"></i>
+                            </button>
+                            <ul id="submenu-personnel" class="flex flex-col space-y-1 pl-6 mt-1 hidden">
+                                <li id="menu-item-leave-request" data-roles="admin,academic_head,personnel_head,teacher"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('leave-request', this)">
+                                    <i class="fa-solid fa-calendar-minus w-5 text-center text-pink-400"></i><span class="text-sm">แจ้งลางาน</span></a>
+                                </li>
+                                <li data-roles="admin,personnel_head"><a href="#" data-target="leave-manage-personnel" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('leave-manage', this)">
+                                    <i class="fa-solid fa-clipboard-check w-5 text-center text-blue-400"></i><span class="text-sm">จัดการการลา <span class="text-xs text-navy-muted">(ยืนยันการลา)</span></span></a>
+                                </li>
+                                <li data-roles="admin,personnel_head"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('leave-history', this)">
+                                    <i class="fa-solid fa-clock-rotate-left w-5 text-center text-violet-400"></i><span class="text-sm">ประวัติการลา</span></a>
+                                </li>
+                                <li data-roles="admin,personnel_head"><a href="#" data-target="print-leave-summary" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('print-leave-summary', this)">
+                                    <i class="fa-solid fa-file-pdf w-5 text-center text-orange-400"></i><span class="text-sm">พิมพ์สรุปการลา</span></a>
+                                </li>
+                            </ul>
+                        </li>
+                        
+                        <li data-roles="admin,academic_head,personnel_head" class="my-2 border-t border-navy-light/50"></li>
+
+                        <!-- 3. จัดการระบบ (Submenu) -->
+                        <li data-roles="admin,academic_head,personnel_head">
+                            <button type="button" class="flex items-center justify-between w-full py-2 px-3 rounded-md hover:bg-navy-main transition-colors text-navy-muted hover:text-navy-light" onclick="toggleSubmenu('submenu-system', this)">
+                                <div class="flex items-center space-x-3">
+                                    <i class="fa-solid fa-server w-6 text-center text-gray-400"></i>
+                                    <span class="font-semibold text-sm uppercase tracking-wider">จัดการระบบ</span>
+                                </div>
+                                <i class="fa-solid fa-chevron-down text-xs transition-transform duration-200 submenu-icon"></i>
+                            </button>
+                            <ul id="submenu-system" class="flex flex-col space-y-1 pl-6 mt-1 hidden">
+                                <li data-roles="admin,personnel_head"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('users', this)">
+                                    <i class="fa-solid fa-users-cog w-5 text-center text-amber-400"></i><span class="text-sm">จัดการผู้ใช้</span></a>
+                                </li>
+                                <li data-roles="admin,academic_head"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('learningAreas', this)">
+                                    <i class="fa-solid fa-shapes w-5 text-center text-cyan-400"></i><span class="text-sm">จัดการกลุ่มสาระฯ</span></a>
+                                </li>
+                                <li data-roles="admin,academic_head"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('subjects', this)">
+                                    <i class="fa-solid fa-book w-5 text-center text-lime-400"></i><span class="text-sm">จัดการวิชา</span></a>
+                                </li>
+                                <li data-roles="admin,academic_head"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('classrooms', this)">
+                                    <i class="fa-solid fa-school w-5 text-center text-orange-400"></i><span class="text-sm">จัดการห้องเรียน</span></a>
+                                </li>
+                                <li data-roles="admin"><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-navy-main transition-colors" onclick="showSection('settings', this)">
+                                    <i class="fa-solid fa-gear w-5 text-center text-gray-400"></i><span class="text-sm">ตั้งค่า</span></a>
+                                </li>
+                            </ul>
+                        </li>
+                        
+                        <li class="mt-6 pt-4 border-t border-navy-light"></li>
+                        <li><a href="#" class="nav-link flex items-center space-x-3 py-2 px-3 rounded-md hover:bg-red-500 hover:text-white text-red-400 transition-colors" onclick="logout()">
+                            <i class="fa-solid fa-right-from-bracket w-6 text-center"></i><span>ออกจากระบบ</span></a>
+                        </li>
+                    </ul>
+                </nav>
+            </aside>

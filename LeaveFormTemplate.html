@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>ใบลาป่วย ลาคลอดบุตร ลากิจส่วนตัว</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Sarabun', 'TH SarabunPSK', Arial, sans-serif !important;
+            font-size: 16pt;
+            color: #000;
+            margin: 0;
+            padding: 40px;
+            line-height: 1.5;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .text-left {
+            text-align: left;
+        }
+
+        .font-bold {
+            font-weight: 700;
+        }
+
+        .dotted-line {
+            border-bottom: 1px dotted #000;
+            display: inline-block;
+            min-height: 1.2em;
+        }
+
+        .header-title {
+            font-size: 20pt;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .flex {
+            display: flex;
+        }
+
+        .justify-end {
+            justify-content: flex-end;
+        }
+
+        table.stats-table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        table.stats-table th,
+        table.stats-table td {
+            border: 1px solid #000;
+            padding: 5px;
+            text-align: center;
+        }
+
+        .grid-footer {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .box-checkbox {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 1px solid #000;
+            text-align: center;
+            line-height: 13px;
+            font-size: 12pt;
+            margin-right: 4px;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header-title">
+        <? if (typeof logoBase64 !== 'undefined' && logoBase64) { ?>
+            <img src="<?= logoBase64 ?>" style="height: 60px; display: block; margin: 0 auto 10px auto;">
+        <? } ?>
+        ใบลาป่วย ลาคลอดบุตร ลากิจส่วนตัว
+    </div>
+
+    <div class="text-right" style="margin-bottom: 15px; white-space: nowrap;">
+        เขียนที่ <span class="dotted-line" style="min-width: 250px; text-align: center; white-space: nowrap;">
+            <?= schoolName ?>
+        </span>
+    </div>
+
+    <div class="text-right" style="margin-bottom: 25px;">
+        วันที่ <span class="dotted-line" style="width: 50px; text-align: center;">
+            <?= day ?>
+        </span>
+        เดือน <span class="dotted-line" style="width: 100px; text-align: center;">
+            <?= month ?>
+        </span>
+        พ.ศ. <span class="dotted-line" style="width: 80px; text-align: center;">
+            <?= year ?>
+        </span>
+    </div>
+
+    <div style="margin-bottom: 10px;">
+        <span style="display: inline-block; width: 60px;">เรื่อง</span>
+        ขอลา
+        <?= leaveType ?>
+    </div>
+    <div style="margin-bottom: 20px;">
+        <span style="display: inline-block; width: 60px;">เรียน</span>
+        ผู้อำนวยการ
+        <?= schoolName ?>
+    </div>
+
+    <div style="text-indent: 50px; margin-bottom: 15px; display: flex; align-items: baseline;">
+        <span style="white-space: nowrap; margin-right: 10px;">ข้าพเจ้า</span>
+        <span class="dotted-line" style="flex-grow: 1; text-align: center; margin-right: 10px;">
+            <?= teacherName ?>
+        </span>
+        <span style="white-space: nowrap; margin-right: 10px;">ตำแหน่ง</span>
+        <span class="dotted-line" style="width: 200px; text-align: center;">ครู</span>
+    </div>
+
+    <div style="margin-bottom: 15px; display: flex; align-items: baseline;">
+        <span style="white-space: nowrap; margin-right: 10px;">สังกัด</span>
+        <span class="dotted-line" style="flex-grow: 1; text-align: left; padding-left: 20px;">
+            <?= departmentName ?>
+        </span>
+    </div>
+
+    <table
+        style="margin-bottom: 15px; margin-left: 50px; width: calc(100% - 50px); border: none; border-collapse: collapse;">
+        <tr>
+            <td style="width: 60px; vertical-align: top; padding: 5px 0;">ขอลา</td>
+            <td style="white-space: nowrap; padding: 5px 0;">
+                <span class="box-checkbox"><?!= leaveType === 'ป่วย' ? '✓' : '' ?></span> ป่วย
+            </td>
+        </tr>
+        <tr>
+            <td style="padding: 5px 0;"></td>
+            <td style="padding: 5px 0;">
+                <div style="display: flex; align-items: baseline;">
+                    <span style="white-space: nowrap;"><span class="box-checkbox"><?!= leaveType === 'กิจส่วนตัว' ? '✓' : '' ?></span> กิจส่วนตัว</span>
+                    <span style="white-space: nowrap; margin: 0 10px;">เนื่องจาก</span>
+                    <span class="dotted-line" style="flex-grow: 1; text-align: center;"><?= reason ?></span>
+                </div>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding: 5px 0;"></td>
+            <td style="white-space: nowrap; padding: 5px 0;">
+                <span class="box-checkbox"><?!= leaveType === 'คลอดบุตร' ? '✓' : '' ?></span> คลอดบุตร
+            </td>
+        </tr>
+    </table>
+
+    <div style="margin-bottom: 15px; display: flex; align-items: baseline;">
+        <span style="white-space: nowrap; margin-right: 10px;">ตั้งแต่วันที่</span>
+        <span class="dotted-line" style="flex-grow: 1; text-align: center; margin-right: 10px;">
+            <?= startDateStr ?>
+        </span>
+        <span style="white-space: nowrap; margin-right: 10px;">ถึงวันที่</span>
+        <span class="dotted-line" style="flex-grow: 1; text-align: center; margin-right: 10px;">
+            <?= endDateStr ?>
+        </span>
+        <span style="white-space: nowrap; margin-right: 10px;">มีกำหนด</span>
+        <span class="dotted-line" style="width: 60px; text-align: center; margin-right: 10px;">
+            <?= totalDays ?>
+        </span>
+        <span style="white-space: nowrap;">วัน</span>
+    </div>
+
+    <div style="margin-bottom: 15px; display: flex; align-items: baseline; flex-wrap: wrap;">
+        <span style="white-space: nowrap; margin-right: 6px;">ข้าพเจ้าได้ลา</span>
+        <span style="white-space: nowrap; margin-right: 6px;"><span class="box-checkbox"><?!= lastLeaveType === 'ป่วย' ? '✓' : '' ?></span> ป่วย</span>
+        <span style="white-space: nowrap; margin-right: 6px;"><span class="box-checkbox"><?!= lastLeaveType === 'กิจส่วนตัว' ? '✓' : '' ?></span> กิจส่วนตัว</span>
+        <span style="white-space: nowrap; margin-right: 10px;"><span class="box-checkbox"><?!= lastLeaveType === 'คลอดบุตร' ? '✓' : '' ?></span> คลอดบุตร</span>
+        <span style="white-space: nowrap; margin-right: 10px;">ครั้งสุดท้ายตั้งแต่วันที่</span>
+        <span class="dotted-line" style="flex-grow: 1; text-align: center;"><?= lastLeaveStartDateStr ?></span>
+    </div>
+
+    <div style="margin-bottom: 25px; display: flex; align-items: baseline;">
+        <span style="white-space: nowrap; margin-right: 10px;">ถึงวันที่</span>
+        <span class="dotted-line" style="width: 150px; margin-right: 10px; text-align: center;"><?= lastLeaveEndDateStr ?></span>
+        <span style="white-space: nowrap; margin-right: 10px;">มีกำหนด</span>
+        <span class="dotted-line" style="width: 50px; margin-right: 10px; text-align: center;"><?= lastLeaveTotalDays ?></span>
+        <span style="white-space: nowrap; margin-right: 10px;">วัน ในระหว่างลาจะติดต่อข้าพเจ้าได้ที่</span>
+        <span class="dotted-line" style="flex-grow: 1; text-align: left; padding-left: 10px;"><?= contactAddress ?><?= contactAddress && contactPhone ? ' โทร. ' : '' ?><?= contactPhone ?></span>
+    </div>
+
+    <div style="text-align: right; padding-right: 50px; margin-bottom: 40px;">
+        ขอแสดงความนับถือ<br><br>
+        (ลงชื่อ)........................................................................<br>
+        <div style="margin-top: 5px;">(
+            <?= teacherName ?> )
+        </div>
+    </div>
+
+    <div class="grid-footer">
+        <div>
+            <div style="text-align: center; font-weight: bold; margin-bottom: 5px;">สถิติการลาในปีงบประมาณนี้</div>
+            <table class="stats-table">
+                <thead>
+                    <tr>
+                        <th>ประเภทการลา</th>
+                        <th>ลามาแล้ว<br>(วันทำการ)</th>
+                        <th>ลาครั้งนี้<br>(วันทำการ)</th>
+                        <th>รวมเป็น<br>(วันทำการ)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td style="text-align: left;">ป่วย</td>
+                        <td><?= statsSickPast ?></td>
+                        <td><?= statsSickCurrent ?></td>
+                        <td><?= statsSickTotal ?></td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: left;">กิจส่วนตัว</td>
+                        <td><?= statsPersonalPast ?></td>
+                        <td><?= statsPersonalCurrent ?></td>
+                        <td><?= statsPersonalTotal ?></td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: left;">คลอดบุตร</td>
+                        <td><?= statsMaternityPast ?></td>
+                        <td><?= statsMaternityCurrent ?></td>
+                        <td><?= statsMaternityTotal ?></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div style="margin-top: 20px;">
+                (ลงชื่อ)........................................................................ ผู้ตรวจสอบ<br>
+                (........................................................................)<br>
+                ตำแหน่ง........................................................................
+            </div>
+        </div>
+        <div>
+            <div style="margin-bottom: 10px;">
+                ความเห็นผู้บังคับบัญชา........................................................................<br>
+                ........................................................................................................
+            </div>
+            <div style="text-align: center; margin-bottom: 20px;">
+                (ลงชื่อ)........................................................................<br>
+                (
+                <?= personnelHeadName ?> )<br>
+                ตำแหน่ง หัวหน้างานฝ่ายบุคลากร<br>
+                วันที่................/................/................
+            </div>
+
+            <div style="font-weight: bold; margin-bottom: 10px;">คำสั่ง</div>
+            <div style="margin-bottom: 10px;">
+                <span class="box-checkbox">&nbsp;</span> อนุญาต &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="box-checkbox">&nbsp;</span> ไม่อนุญาต
+            </div>
+            <div style="margin-bottom: 20px;">
+                ........................................................................................................<br>
+                ........................................................................................................
+            </div>
+
+            <div style="text-align: center;">
+                (ลงชื่อ)........................................................................<br>
+                (
+                <?= directorName ?> )<br>
+                ตำแหน่ง ผู้อำนวยการโรงเรียน<br>
+                วันที่................/................/................
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.onload = function () {
+            setTimeout(function () {
+                window.print();
+            }, 500);
+        };
+    </script>
+</body>
+
+</html>
