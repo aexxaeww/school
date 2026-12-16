@@ -63,8 +63,12 @@
                 </button>
                 <h1 class="text-xl md:text-2xl font-bold text-navy-accent">ระบบจัดครูสอนแทน</h1>
             </div>
-            <div class="flex items-center gap-4">
-                <span id="current-user-display" class="text-sm text-right text-navy-light"></span>
+            <div class="flex items-center gap-3">
+                <button type="button" onclick="openProfileModal()" title="แก้ไขข้อมูลส่วนตัว / อีเมล"
+                    class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-navy-main transition-colors text-right">
+                    <span id="current-user-display" class="text-sm text-navy-light"></span>
+                    <i class="fa-solid fa-user-pen text-xs text-navy-accent"></i>
+                </button>
                 <div class="relative">
                     <button id="notification-bell"
                         class="p-2 rounded-full hover:bg-navy-main text-navy-muted transition-colors">

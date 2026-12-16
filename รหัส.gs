@@ -128,6 +128,53 @@ function getSpreadsheet_() {
   }
 }
 
+function escapeEmailHtml_(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function buildStyledEmailHtml_(opts) {
+  const headerColor = opts.headerColor || '#0f4c5c';
+  const badgeHtml = opts.badgeText
+    ? `<div style="margin-bottom:16px;"><span style="display:inline-block;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:bold;background:${opts.badgeBg || '#e0f2fe'};color:${opts.badgeColor || '#0369a1'};">${escapeEmailHtml_(opts.badgeText)}</span></div>`
+    : '';
+  const rowsHtml = (opts.rows || []).map((r, i) => `
+    <tr>
+      <td style="padding:10px 12px;font-size:13px;color:#64748b;width:36%;border-bottom:1px solid #f1f5f9;vertical-align:top;">${escapeEmailHtml_(r.label)}</td>
+      <td style="padding:10px 12px;font-size:14px;color:#1e293b;font-weight:600;border-bottom:1px solid #f1f5f9;vertical-align:top;">${escapeEmailHtml_(r.value)}</td>
+    </tr>
+  `).join('');
+  const ctaHtml = opts.ctaUrl
+    ? `<div style="margin-top:22px;text-align:center;"><a href="${escapeEmailHtml_(opts.ctaUrl)}" style="display:inline-block;padding:11px 24px;background:${headerColor};color:#ffffff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:bold;">${escapeEmailHtml_(opts.ctaText || 'เปิดระบบจัดครูสอนแทน')}</a></div>`
+    : '';
+
+  return `
+    <div style="background:#f1f5f9;padding:24px 12px;font-family:'Sarabun',Tahoma,Arial,sans-serif;">
+      <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 4px 12px rgba(15,23,42,0.06);">
+        <div style="background:${headerColor};padding:20px 24px;color:#ffffff;">
+          <div style="font-size:18px;font-weight:bold;margin:0;">${escapeEmailHtml_(opts.title || 'ระบบจัดครูสอนแทน')}</div>
+          ${opts.subtitle ? `<div style="font-size:13px;color:#e2e8f0;margin-top:4px;">${escapeEmailHtml_(opts.subtitle)}</div>` : ''}
+        </div>
+        <div style="padding:22px 24px;">
+          ${badgeHtml}
+          ${opts.intro ? `<p style="margin:0 0 16px;font-size:14px;color:#334155;line-height:1.6;">${escapeEmailHtml_(opts.intro)}</p>` : ''}
+          <table style="width:100%;border-collapse:collapse;background:#f8fafc;border-radius:8px;overflow:hidden;">
+            ${rowsHtml}
+          </table>
+          ${ctaHtml}
+        </div>
+        <div style="padding:14px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;font-size:12px;color:#94a3b8;">
+          ระบบจัดครูสอนแทนอัตโนมัติ • อีเมลนี้ส่งโดยระบบ กรุณาอย่าตอบกลับ
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 // --- LINE MESSAGING API CONFIGURATION ---
 // ต้องตั้งค่า 2 ค่านี้ใน Project Settings > Script Properties (ห้ามฝังเป็นข้อความตรงๆ ในโค้ดเพื่อความปลอดภัย):
 //   LINE_CHANNEL_ACCESS_TOKEN = Channel access token จาก LINE Developers Console (Messaging API channel)
@@ -403,9 +450,42 @@ function createSwapRequest(data, token) {
         ensureHeaders(notifSheet, SHEET_CONFIG.notifications.headers);
         const message = `${requesterName} ขอแลกคาบกับคุณ (วัน${getThaiDayName(data.requesterDay)} คาบ ${data.requesterPeriod} แลกกับ วัน${getThaiDayName(data.targetDay)} คาบ ${data.targetPeriod})`;
         notifSheet.appendRow([generateUniqueId('N'), targetUser.id, message, new Date().toISOString(), false]);
-      }
 
-      sendLineMessage(`🔄 คำขอแลกคาบสอน\n==================\n👤 ผู้ขอแลก: ${requesterName}\n👤 ผู้รับคำขอ: ${targetName}\n------------------\n📅 ของ${requesterName}: วัน${getThaiDayName(data.requesterDay)} คาบ ${data.requesterPeriod}\n📅 ของ${targetName}: วัน${getThaiDayName(data.targetDay)} คาบ ${data.targetPeriod}\n==================\nกรุณาเข้าระบบเพื่อยืนยัน/ปฏิเสธคำขอนี้`);
+        if (targetUser.email) {
+          try {
+            const subjects = sheetDataToObjectArray(getSheet(ss, SHEET_CONFIG.subjects.name), SHEET_CONFIG.subjects.headers);
+            const classrooms = sheetDataToObjectArray(getSheet(ss, SHEET_CONFIG.classrooms.name), SHEET_CONFIG.classrooms.headers);
+            const reqSubj = subjects.find(s => s.id === data.requesterSubjectId);
+            const tgtSubj = subjects.find(s => s.id === data.targetSubjectId);
+            const reqCls = classrooms.find(c => c.id === data.requesterClassroomId);
+            const tgtCls = classrooms.find(c => c.id === data.targetClassroomId);
+            const webUrl = getSettings().webAppUrl || ScriptApp.getService().getUrl() || '';
+
+            MailApp.sendEmail({
+              to: targetUser.email,
+              subject: `คำขอแลกคาบสอนจาก ครู${requesterName}`,
+              htmlBody: buildStyledEmailHtml_({
+                title: '🔄 คำขอแลกคาบสอนใหม่',
+                subtitle: `เรียน ครู${targetName}`,
+                headerColor: '#0f4c5c',
+                badgeText: 'รอการยืนยันจากคุณ',
+                badgeBg: '#fef3c7',
+                badgeColor: '#b45309',
+                intro: `ครู${requesterName} ได้ส่งคำขอแลกคาบสอนกับคุณ กรุณาเข้าสู่ระบบเพื่อกดยืนยันหรือปฏิเสธคำขอ`,
+                rows: [
+                  { label: 'ผู้ขอแลก', value: `ครู${requesterName}` },
+                  { label: `คาบของครู${requesterName}`, value: `วัน${getThaiDayName(data.requesterDay)} คาบ ${data.requesterPeriod} • ${reqSubj ? reqSubj.name : '-'} (${reqCls ? reqCls.name : '-'})` },
+                  { label: 'คาบของคุณที่ขอแลก', value: `วัน${getThaiDayName(data.targetDay)} คาบ ${data.targetPeriod} • ${tgtSubj ? tgtSubj.name : '-'} (${tgtCls ? tgtCls.name : '-'})` }
+                ],
+                ctaText: 'เปิดระบบเพื่อตอบรับคำขอ',
+                ctaUrl: webUrl
+              })
+            });
+          } catch (mailErr) {
+            Logger.log('Swap request email error: ' + mailErr.message);
+          }
+        }
+      }
 
       return { status: 'success', message: 'ส่งคำขอแลกคาบเรียบร้อยแล้ว', data: requestData };
     });
@@ -449,8 +529,34 @@ function respondToSwapRequest(requestId, accept, token) {
         const notifSheet = getSheet(ss, SHEET_CONFIG.notifications.name);
         ensureHeaders(notifSheet, SHEET_CONFIG.notifications.headers);
         notifSheet.appendRow([generateUniqueId('N'), requesterUser.id, `${targetName} ${resultText}`, new Date().toISOString(), false]);
+
+        if (requesterUser.email) {
+          try {
+            const webUrl = getSettings().webAppUrl || ScriptApp.getService().getUrl() || '';
+            MailApp.sendEmail({
+              to: requesterUser.email,
+              subject: `${accept ? '✅ ยืนยัน' : '❌ ปฏิเสธ'}คำขอแลกคาบสอนจาก ครู${targetName}`,
+              htmlBody: buildStyledEmailHtml_({
+                title: accept ? '✅ ยืนยันการแลกคาบสอนแล้ว' : '❌ คำขอแลกคาบสอนถูกปฏิเสธ',
+                subtitle: `เรียน ครู${requesterName}`,
+                headerColor: accept ? '#15803d' : '#dc2626',
+                badgeText: accept ? 'อนุมัติการแลกคาบ' : 'ปฏิเสธคำขอ',
+                badgeBg: accept ? '#dcfce7' : '#fee2e2',
+                badgeColor: accept ? '#15803d' : '#b91c1c',
+                intro: `ครู${targetName} ได้${accept ? 'ยินยอมแลกคาบสอนกับคุณเรียบร้อยแล้ว' : 'ปฏิเสธคำขอแลกคาบสอนของคุณ'}`,
+                rows: [
+                  { label: `คาบของครู${requesterName}`, value: `วัน${getThaiDayName(requestData.requesterDay)} คาบ ${requestData.requesterPeriod}` },
+                  { label: `คาบของครู${targetName}`, value: `วัน${getThaiDayName(requestData.targetDay)} คาบ ${requestData.targetPeriod}` }
+                ],
+                ctaText: 'ดูรายละเอียดในระบบ',
+                ctaUrl: webUrl
+              })
+            });
+          } catch (mailErr) {
+            Logger.log('Swap response email error: ' + mailErr.message);
+          }
+        }
       }
-      sendLineMessage(`🔄 ผลคำขอแลกคาบสอน\n==================\n${targetName} ${resultText}\n------------------\n📅 วัน${getThaiDayName(requestData.requesterDay)} คาบ ${requestData.requesterPeriod} แลกกับ วัน${getThaiDayName(requestData.targetDay)} คาบ ${requestData.targetPeriod}\n==================`);
 
       return { status: 'success', message: accept ? 'ยืนยันการแลกคาบเรียบร้อยแล้ว' : 'ปฏิเสธคำขอแลกคาบเรียบร้อยแล้ว', data: requestData };
     });
@@ -921,6 +1027,8 @@ function handleGitHubPagesApi_(body) {
     unbindLineTeacher: unbindLineTeacher,
     testSendLineGroup: testSendLineGroup,
     createAndActivateRichMenu: createAndActivateRichMenu,
+    sendSubstitutionLineAlert: sendSubstitutionLineAlert,
+    updateMyProfile: updateMyProfile,
     getLeaveById: getLeaveById,
     updateLeaveDetails: updateLeaveDetails
   };
@@ -1401,6 +1509,67 @@ function handleLeaveWizard_(event, lineUserId, teacher, text) {
   return false;
 }
 
+function pushLineToUser_(lineUserId, messages) {
+  try {
+    const token = getLineChannelAccessToken();
+    if (!token || !lineUserId || !messages || messages.length === 0) return;
+    UrlFetchApp.fetch('https://api.line.me/v2/bot/message/push', {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { 'Authorization': 'Bearer ' + token },
+      payload: JSON.stringify({ to: lineUserId, messages: messages }),
+      muteHttpExceptions: true
+    });
+  } catch (e) {
+    Logger.log('pushLineToUser_ error: ' + e.toString());
+  }
+}
+
+function buildSubstitutionNotifyFlex_(subTeacherName, absentTeacherName, dateStr, reason, items) {
+  const reasonNote = (reason && String(reason).trim() !== '') ? ` (${String(reason).trim()})` : '';
+  const periodRows = items.map((item, idx) => ({
+    type: 'box',
+    layout: 'vertical',
+    margin: idx === 0 ? 'sm' : 'md',
+    spacing: 'xs',
+    contents: [
+      { type: 'text', text: `⏰ คาบที่ ${item.period} • วิชา: ${item.subjectName}`, weight: 'bold', size: 'sm', color: '#0f4c5c', wrap: true },
+      { type: 'text', text: `🏫 ห้อง: ${item.classroomName}`, size: 'xs', color: '#475569', wrap: true }
+    ]
+  }));
+
+  return {
+    type: 'flex',
+    altText: `🔔 แจ้งมอบหมายสอนแทน ครู${absentTeacherName} (${dateStr})`,
+    contents: {
+      type: 'bubble',
+      header: {
+        type: 'box',
+        layout: 'vertical',
+        backgroundColor: '#0f4c5c',
+        paddingAll: '16px',
+        contents: [
+          { type: 'text', text: '🔔 แจ้งมอบหมายสอนแทน', weight: 'bold', size: 'md', color: '#ffffff' },
+          { type: 'text', text: `เรียน ครู${subTeacherName}`, size: 'xs', color: '#cbd5e1', margin: 'xs', wrap: true }
+        ]
+      },
+      body: {
+        type: 'box',
+        layout: 'vertical',
+        paddingAll: '16px',
+        spacing: 'sm',
+        contents: [
+          { type: 'text', text: `📅 วันที่: ${dateStr}`, size: 'sm', weight: 'bold', color: '#1e293b' },
+          { type: 'text', text: `📌 เนื่องจาก ครู${absentTeacherName} ลา${reasonNote} จึงได้จัดให้คุณครูเข้าสอนแทน ดังนี้:`, size: 'sm', color: '#334155', wrap: true },
+          { type: 'separator', margin: 'md' },
+          ...periodRows
+        ]
+      }
+    },
+    quickReply: getLineQuickReply_()
+  };
+}
+
 // ส่งข้อความแจ้งเตือนเข้ากลุ่ม LINE (โหมดลำโพงทางเดียว)
 function sendLineMessage(text) {
   try {
@@ -1843,20 +2012,38 @@ function createSubstitutions(substitutions, token) {
 
         const substituteEmail = substituteUser.email;
         if (substituteEmail) {
-           const subject = allSubjects.find(s => s.id === sub.subjectId);
-           const classroom = allClassrooms.find(c => c.id === sub.classroomId);
+          try {
+            const subject = allSubjects.find(s => s.id === sub.subjectId);
+            const classroom = allClassrooms.find(c => c.id === sub.classroomId);
+            const webUrl = getSettings().webAppUrl || ScriptApp.getService().getUrl() || '';
+            const emailSubject = `แจ้งสอนแทน: คาบที่ ${sub.period} วันที่ ${dateString}`;
 
-           const emailSubject = `แจ้งสอนแทน: คาบที่ ${sub.period} วันที่ ${dateString}`;
-           const emailBody = `เรียน ครู${substituteUser.displayName},\n\n` +
-                             `คุณได้รับมอบหมายให้เข้าสอนแทน ครู${absentTeacherUser.displayName} ในรายละเอียดดังนี้:\n\n` +
-                             `- วันที่: ${dateString}\n` +
-                             `- คาบที่: ${sub.period}\n` +
-                             `- วิชา: ${subject ? subject.name : 'N/A'}\n` +
-                             `- ห้อง: ${classroom ? classroom.name : 'N/A'}\n\n` +
-                             `เหตุผล: ${sub.reason || 'ไม่ระบุ'}\n\n` +
-                             `จึงเรียนมาเพื่อโปรดทราบ`;
-
-           MailApp.sendEmail(substituteEmail, emailSubject, emailBody);
+            MailApp.sendEmail({
+              to: substituteEmail,
+              subject: emailSubject,
+              htmlBody: buildStyledEmailHtml_({
+                title: '🔔 แจ้งมอบหมายสอนแทน',
+                subtitle: `เรียน ครู${substituteUser.displayName}`,
+                headerColor: '#0f4c5c',
+                badgeText: `คาบที่ ${sub.period} • ${dateString}`,
+                badgeBg: '#e0f2fe',
+                badgeColor: '#0369a1',
+                intro: `เนื่องจาก ครู${absentTeacherUser.displayName} ลางาน จึงได้จัดให้คุณครูเข้าสอนแทนในรายละเอียดดังนี้:`,
+                rows: [
+                  { label: 'วันที่สอนแทน', value: dateString },
+                  { label: 'คาบที่', value: `คาบที่ ${sub.period}` },
+                  { label: 'วิชา', value: subject ? subject.name : '-' },
+                  { label: 'ห้องเรียน', value: classroom ? classroom.name : '-' },
+                  { label: 'สอนแทนครู', value: `ครู${absentTeacherUser.displayName}` },
+                  { label: 'เหตุผล', value: sub.reason || 'ไม่ระบุ' }
+                ],
+                ctaText: 'เปิดดูตารางสอนในระบบ',
+                ctaUrl: webUrl
+              })
+            });
+          } catch (mailErr) {
+            Logger.log('Substitution email error: ' + mailErr.message);
+          }
         }
       }
     });
@@ -1868,27 +2055,98 @@ function createSubstitutions(substitutions, token) {
       notificationSheet.getRange(notificationSheet.getLastRow() + 1, 1, newNotificationRows.length, newNotificationRows[0].length).setValues(newNotificationRows);
     }
 
-    // แจ้งเตือนผ่าน LINE (สรุปรวมทุกคาบที่จัดในครั้งนี้เป็นข้อความเดียว)
-    if (createdSubsData.length > 0) {
-      const firstSub = createdSubsData[0];
-      const absentTeacherUser = allUsers.find(u => u.teacherId === firstSub.absentTeacherId);
-      const dateStr = new Date(firstSub.date).toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' });
-      let lineText = `👥 สรุปการจัดสอนแทน\n==================\n🚫 ครูที่ขาด: ${absentTeacherUser ? absentTeacherUser.displayName : '-'}\n📅 วันที่: ${dateStr}\n==================\n`;
-      createdSubsData.forEach((sub, idx) => {
-        const subUser = allUsers.find(u => u.teacherId === sub.substituteTeacherId);
-        const subject = allSubjects.find(s => s.id === sub.subjectId);
-        const classroom = allClassrooms.find(c => c.id === sub.classroomId);
-        lineText += `${idx + 1}) คาบ ${sub.period} วิชา: ${subject ? subject.name : '-'}\n   ห้อง: ${classroom ? classroom.name : '-'}\n   ครูสอนแทน: ${subUser ? subUser.displayName : '-'}\n`;
-      });
-      lineText += `==================`;
-      sendLineMessage(lineText.trim());
-    }
-    
+    // บันทึกการสอนแทน + แจ้งเตือนในเว็บ + อีเมล (ไม่ตัดโควต้า LINE Push อัตโนมัติ จนกว่าครูวิชาการจะกดปุ่มส่งแจ้งเตือน LINE)
     return JSON.stringify({ status: 'success', message: 'สร้างการสอนแทนสำเร็จ', data: createdSubsData });
     });
   } catch (e) {
     Logger.log(e);
     return JSON.stringify({ status: 'error', message: e.toString() });
+  }
+}
+
+function sendSubstitutionLineAlert(substitutionIds, token) {
+  const auth = requireAuth_(token, ['admin', 'academic_head']);
+  if (!auth.ok) return auth.response;
+
+  try {
+    const channelToken = getLineChannelAccessToken();
+    if (!channelToken) {
+      return { status: 'error', message: 'ยังไม่ได้ตั้งค่า LINE Channel Access Token ในหน้าตั้งค่าระบบ' };
+    }
+    if (!Array.isArray(substitutionIds) || substitutionIds.length === 0) {
+      return { status: 'error', message: 'ไม่พบรายการสอนแทนที่ต้องการส่งแจ้งเตือน' };
+    }
+
+    const ss = getSpreadsheet_();
+    const allSubs = sheetDataToObjectArray(getSheet(ss, SHEET_CONFIG.substitutions.name), SHEET_CONFIG.substitutions.headers);
+    const targetSubs = allSubs.filter(s => substitutionIds.includes(s.id));
+    if (targetSubs.length === 0) {
+      return { status: 'error', message: 'ไม่พบข้อมูลการสอนแทนในระบบ' };
+    }
+
+    const allUsers = sheetDataToObjectArray(getSheet(ss, SHEET_CONFIG.users.name), SHEET_CONFIG.users.headers);
+    const allTeachers = sheetDataToObjectArray(getSheet(ss, SHEET_CONFIG.teachers.name), SHEET_CONFIG.teachers.headers);
+    const allSubjects = sheetDataToObjectArray(getSheet(ss, SHEET_CONFIG.subjects.name), SHEET_CONFIG.subjects.headers);
+    const allClassrooms = sheetDataToObjectArray(getSheet(ss, SHEET_CONFIG.classrooms.name), SHEET_CONFIG.classrooms.headers);
+    const bindSheet = getSheet(ss, SHEET_CONFIG.lineBindings.name);
+    ensureHeaders(bindSheet, SHEET_CONFIG.lineBindings.headers);
+    const bindings = sheetDataToObjectArray(bindSheet, SHEET_CONFIG.lineBindings.headers);
+
+    const subsByTeacher = {};
+    targetSubs.forEach(sub => {
+      if (!sub.substituteTeacherId) return;
+      if (!subsByTeacher[sub.substituteTeacherId]) subsByTeacher[sub.substituteTeacherId] = [];
+      subsByTeacher[sub.substituteTeacherId].push(sub);
+    });
+
+    let sentTeachers = 0;
+    let unboundTeachers = [];
+
+    Object.keys(subsByTeacher).forEach(subTeacherId => {
+      const subTeacherObj = allTeachers.find(t => t.id === subTeacherId);
+      const subUserObj = allUsers.find(u => u.teacherId === subTeacherId);
+      const subName = (subTeacherObj && subTeacherObj.name) || (subUserObj ? subUserObj.displayName : 'คุณครู');
+
+      const teacherBindings = bindings.filter(b => b.teacherId === subTeacherId && b.lineUserId);
+      if (teacherBindings.length === 0) {
+        unboundTeachers.push(subName);
+        return;
+      }
+
+      const firstSub = subsByTeacher[subTeacherId][0];
+      const absentTeacherObj = allTeachers.find(t => t.id === firstSub.absentTeacherId);
+      const absentUserObj = allUsers.find(u => u.teacherId === firstSub.absentTeacherId);
+      const absentName = (absentTeacherObj && absentTeacherObj.name) || (absentUserObj ? absentUserObj.displayName : '-');
+      const dateStr = firstSub.date
+        ? new Date(String(firstSub.date).split('T')[0] + 'T12:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' })
+        : '-';
+
+      const items = subsByTeacher[subTeacherId]
+        .slice()
+        .sort((a, b) => Number(a.period) - Number(b.period))
+        .map(sub => {
+          const subj = allSubjects.find(s => s.id === sub.subjectId);
+          const cls = allClassrooms.find(c => c.id === sub.classroomId);
+          return {
+            period: sub.period,
+            subjectName: subj ? subj.name : '-',
+            classroomName: cls ? cls.name : '-'
+          };
+        });
+
+      const flexMsg = buildSubstitutionNotifyFlex_(subName, absentName, dateStr, firstSub.reason || '', items);
+      teacherBindings.forEach(b => pushLineToUser_(b.lineUserId, [flexMsg]));
+      sentTeachers++;
+    });
+
+    const msg = unboundTeachers.length > 0
+      ? `ส่งแจ้งเตือน LINE ถึงครูสอนแทนแล้ว ${sentTeachers} คน (ยังไม่ได้ผูก LINE: ${unboundTeachers.join(', ')})`
+      : `ส่งแจ้งเตือน LINE ถึงครูสอนแทนเรียบร้อยแล้ว ${sentTeachers} คน`;
+
+    return { status: 'success', sentCount: sentTeachers, unboundCount: unboundTeachers.length, message: msg };
+  } catch (e) {
+    Logger.log('sendSubstitutionLineAlert error: ' + e.toString());
+    return { status: 'error', message: 'เกิดข้อผิดพลาดในการส่ง LINE: ' + e.message };
   }
 }
 
@@ -2933,17 +3191,27 @@ function createLeaveRequestsRangeInternal_(data) {
       
       if (admin.email) {
         try {
+          const webUrl = getSettings().webAppUrl || ScriptApp.getService().getUrl() || '';
           MailApp.sendEmail({
             to: admin.email,
             subject: `แจ้งเตือนการลางาน: ${teacherName}`,
-            htmlBody: `
-              <h3>แจ้งเตือนการลางานใหม่จากระบบ</h3>
-              <p><strong>ครูผู้ลา:</strong> ${teacherName}</p>
-              <p><strong>ช่วงเวลาที่ต้องการลา:</strong> ${dateMessage}</p>
-              <p><strong>เหตุผล:</strong> ${data.reason}</p>
-              <br>
-              <p>กรุณาเข้าสู่ระบบฝ่ายวิชาการเพื่อดูรายละเอียดและ <strong>"จัดครูสอนแทน"</strong> ต่อไป</p>
-            `
+            htmlBody: buildStyledEmailHtml_({
+              title: '📋 แจ้งลางานใหม่จากระบบ',
+              subtitle: 'ฝ่ายวิชาการ / ฝ่ายบุคลากร',
+              headerColor: '#d97706',
+              badgeText: 'รอตรวจสอบ / จัดสอนแทน',
+              badgeBg: '#fef3c7',
+              badgeColor: '#b45309',
+              intro: `ครู${teacherName} ได้ส่งคำขอแจ้งลางานเข้ามาในระบบ กรุณาตรวจสอบและดำเนินการจัดครูสอนแทน`,
+              rows: [
+                { label: 'ครูผู้ลา', value: teacherName },
+                { label: 'ประเภทการลา', value: data.leaveType ? `ลา${data.leaveType}` : '-' },
+                { label: 'ช่วงวันที่ลา', value: dateMessage },
+                { label: 'เหตุผล', value: data.reason || 'ไม่ระบุ' }
+              ],
+              ctaText: 'เข้าสู่ระบบเพื่อจัดสอนแทน',
+              ctaUrl: webUrl
+            })
           });
         } catch (mailError) {
           Logger.log('Error sending email to ' + admin.email + ': ' + mailError.message);
@@ -2951,9 +3219,6 @@ function createLeaveRequestsRangeInternal_(data) {
       }
     });
 
-    // แจ้งเตือนผ่าน LINE
-    sendLineMessage(`📋 แจ้งลางานใหม่\n==================\n👤 ครูผู้ลา: ${teacherName}\n📅 ช่วงเวลา: ${dateMessage}\n📝 ประเภท: ${data.leaveType || '-'}\n💬 เหตุผล: ${data.reason || '-'}\n==================\nกรุณาเข้าระบบเพื่อดำเนินการต่อไป`);
-    
     return { status: 'success', data: createdLeaves };
     });
   } catch (e) {
@@ -2977,18 +3242,6 @@ function updateLeaveStatus(leaveId, status, token) {
       for (let i = 1; i < data.length; i++) {
         if (data[i][idIndex] === leaveId) {
           sheet.getRange(i + 1, statusIndex + 1).setValue(status);
-
-          // แจ้งเตือนผ่าน LINE เมื่อมีการยืนยันรับทราบ/ดำเนินการเรื่องการลา
-          const teacherIdIndex = headers.indexOf('teacherId');
-          const leaveDateIndex = headers.indexOf('leaveDate');
-          const leaveTypeIndex = headers.indexOf('leaveType');
-          const teacherId = teacherIdIndex > -1 ? data[i][teacherIdIndex] : '';
-          const leaveDate = leaveDateIndex > -1 ? data[i][leaveDateIndex] : '';
-          const leaveType = leaveTypeIndex > -1 ? data[i][leaveTypeIndex] : '';
-          const teacherName = getTeacherName(ss, teacherId) || 'ครู';
-          const statusText = status === 'arranged' ? 'ยืนยันรับทราบและดำเนินการเรียบร้อยแล้ว ✅' : `เปลี่ยนสถานะเป็น ${status}`;
-          const leaveDateStr = leaveDate ? new Date(leaveDate).toLocaleDateString('th-TH') : '-';
-          sendLineMessage(`✅ อัปเดตสถานะการลา\n==================\n👤 ครู: ${teacherName}\n📅 วันที่ลา: ${leaveDateStr}\n📝 ประเภท: ${leaveType || '-'}\n📌 สถานะ: ${statusText}\n==================`);
 
           return { status: 'success', message: 'อัปเดตสถานะการลาสำเร็จ' };
         }
@@ -3323,5 +3576,48 @@ function importSchedulesCSV(schedulesArray, token) {
     return { success: result.status === 'success', count: schedulesArray.length, message: result.message };
   } catch (error) {
     throw new Error('ไม่สามารถนำเข้า CSV ตารางสอนได้: ' + error.message);
+  }
+}
+
+function updateMyProfile(data, token) {
+  const auth = requireAuth_(token);
+  if (!auth.ok) return auth.response;
+  try {
+    return withScriptLock_(() => {
+      const ss = getSpreadsheet_();
+      const userConfig = SHEET_CONFIG.users;
+      const userSheet = getSheet(ss, userConfig.name);
+      const users = sheetDataToObjectArray(userSheet, userConfig.headers);
+      const idx = users.findIndex(u => u.id === auth.session.id);
+      if (idx === -1) {
+        return { status: 'error', message: 'ไม่พบข้อมูลบัญชีผู้ใช้' };
+      }
+
+      const targetUser = Object.assign({}, users[idx]);
+      if (data.email !== undefined) {
+        targetUser.email = String(data.email || '').trim();
+      }
+      if (data.displayName !== undefined && String(data.displayName).trim() !== '') {
+        targetUser.displayName = String(data.displayName).trim();
+      }
+
+      userSheet.getRange(idx + 2, 1, 1, userConfig.headers.length).setValues([objectToSheetRow(targetUser, userConfig.headers)]);
+
+      if (targetUser.teacherId && data.displayName && String(data.displayName).trim() !== '') {
+        const teacherConfig = SHEET_CONFIG.teachers;
+        const teacherSheet = getSheet(ss, teacherConfig.name);
+        const teachers = sheetDataToObjectArray(teacherSheet, teacherConfig.headers);
+        const tIdx = teachers.findIndex(t => t.id === targetUser.teacherId);
+        if (tIdx !== -1) {
+          teachers[tIdx].name = targetUser.displayName;
+          teacherSheet.getRange(tIdx + 2, 1, 1, teacherConfig.headers.length).setValues([objectToSheetRow(teachers[tIdx], teacherConfig.headers)]);
+        }
+      }
+
+      return { status: 'success', message: 'อัปเดตข้อมูลโปรไฟล์สำเร็จ', user: sanitizeUser_(targetUser) };
+    });
+  } catch (e) {
+    Logger.log('updateMyProfile error: ' + e.toString());
+    return { status: 'error', message: 'เกิดข้อผิดพลาดในการบันทึกโปรไฟล์: ' + e.message };
   }
 }

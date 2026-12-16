@@ -735,17 +735,22 @@ function populateScheduleTeacherSelect() {
                         updateDashboard();
                         renderNotifications();
 
+                        const createdIds = (res.data || []).map(d => d.id);
                         Swal.fire({
                             title: 'สำเร็จ!',
-                            text: 'มอบหมายการสอนแทนและส่งการแจ้งเตือนเรียบร้อยแล้ว',
+                            text: 'บันทึกการสอนแทนเรียบร้อยแล้ว (ยังไม่ได้ส่ง LINE จนกว่าคุณจะกดปุ่มส่ง)',
                             icon: 'success',
+                            showDenyButton: true,
                             showCancelButton: true,
                             confirmButtonText: '<i class="fa-solid fa-file-invoice mr-2"></i>สร้างใบสอนแทน',
+                            denyButtonText: '<i class="fa-brands fa-line mr-2"></i>ส่งแจ้งเตือน LINE ครูสอนแทน',
+                            denyButtonColor: '#16a34a',
                             cancelButtonText: 'ปิด'
                         }).then((result) => {
                             if (result.isConfirmed) {
-                                const createdIds = res.data.map(d => d.id);
                                 printDocument(createdIds);
+                            } else if (result.isDenied) {
+                                sendSubLineNotification(createdIds);
                             }
                         });
                     });
@@ -818,6 +823,19 @@ function populateScheduleTeacherSelect() {
         renderAllSubstitutionsTable();
     }
 
+    function sendSubLineNotification(substitutionIds) {
+        if (!substitutionIds || substitutionIds.length === 0) return;
+        showLoading('กำลังส่งแจ้งเตือนเข้า LINE ครูสอนแทน...');
+        google.script.run
+            .withSuccessHandler(response => {
+                handleBackendResponse(response, (res) => {
+                    Swal.fire('ส่งแจ้งเตือน LINE สำเร็จ', res.message || 'ส่งข้อความถึงครูสอนแทนแล้ว', 'success');
+                });
+            })
+            .withFailureHandler(handleBackendFailure)
+            .sendSubstitutionLineAlert(substitutionIds, getSessionToken());
+    }
+
     function renderAllSubstitutionsTable() {
         const state = listManagementState.substitutions;
         let filteredSubs = [...appData.substitutions];
@@ -852,8 +870,10 @@ function populateScheduleTeacherSelect() {
                 
                 const isSwap = s.reason === 'แลกคาบ' || s.reason?.includes('แลกคาบ');
                 let printBtn = '';
+                let lineBtn = '';
                 if (!isSwap) {
                     printBtn = `<button class="text-sky-400 hover:text-sky-300" title="พิมพ์ใบสอนแทน" onclick="printDocument(['${s.id}'])"><i class="fa-solid fa-print"></i></button>`;
+                    lineBtn = `<button class="text-emerald-400 hover:text-emerald-300" title="ส่งแจ้งเตือนเข้า LINE ครูสอนแทน" onclick="sendSubLineNotification(['${s.id}'])"><i class="fa-brands fa-line"></i></button>`;
                 }
                 table += `<tr class="table-row-hover">
                         <td class="py-3 px-4">${formatDateThai(s.date)}</td>
@@ -864,6 +884,7 @@ function populateScheduleTeacherSelect() {
                         <td class="py-3 px-4">${s.reason || '-'}</td>
                         <td class="py-3 px-4 text-center">
                             <div class="flex item-center justify-center space-x-3">
+                                ${lineBtn}
                                 ${printBtn}
                                 <button class="text-sky-400 hover:text-sky-300" title="แก้ไข" onclick="openModal('substitutions', '${s.id}')"><i class="fa-solid fa-pencil"></i></button>
                                 <button class="text-red-400 hover:text-red-300" title="ลบ" onclick="deleteItem('substitutions', '${s.id}')"><i class="fa-solid fa-trash-can"></i></button>

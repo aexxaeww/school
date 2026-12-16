@@ -268,6 +268,60 @@
         });
     }
 
+    function openProfileModal() {
+        if (!currentUser) return;
+        Swal.fire({
+            title: 'แก้ไขข้อมูลส่วนตัว / อีเมล',
+            html: `
+                <div class="text-left space-y-3 mt-2">
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">ชื่อ-นามสกุล (ชื่อที่แสดง)</label>
+                        <input id="profile-display-name" type="text" class="swal2-input !w-full !m-0" value="${escapeHtml(currentUser.displayName || '')}">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">อีเมล (สำหรับรับแจ้งเตือนสอนแทน/แลกคาบ)</label>
+                        <input id="profile-email" type="email" class="swal2-input !w-full !m-0" placeholder="example@school.ac.th" value="${escapeHtml(currentUser.email || '')}">
+                    </div>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: 'บันทึก',
+            cancelButtonText: 'ยกเลิก',
+            preConfirm: () => {
+                const displayName = document.getElementById('profile-display-name').value.trim();
+                const email = document.getElementById('profile-email').value.trim();
+                if (!displayName) {
+                    Swal.showValidationMessage('กรุณากรอกชื่อ-นามสกุล');
+                    return false;
+                }
+                if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                    Swal.showValidationMessage('รูปแบบอีเมลไม่ถูกต้อง');
+                    return false;
+                }
+                return { displayName, email };
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                showLoading('กำลังบันทึกข้อมูล...');
+                google.script.run
+                    .withSuccessHandler(response => {
+                        handleBackendResponse(response, (res) => {
+                            if (res.user) {
+                                currentUser = res.user;
+                                sessionStorage.setItem('loggedInUser', JSON.stringify(currentUser));
+                                $('#current-user-display').text(`${currentUser.displayName || currentUser.username} (${getRoleDisplayName(currentRole)})`);
+                                const uIdx = (appData.users || []).findIndex(u => u.id === currentUser.id);
+                                if (uIdx !== -1) appData.users[uIdx] = currentUser;
+                            }
+                            Swal.fire('สำเร็จ', res.message || 'บันทึกข้อมูลเรียบร้อยแล้ว', 'success');
+                        });
+                    })
+                    .withFailureHandler(handleBackendFailure)
+                    .updateMyProfile(result.value, getSessionToken());
+            }
+        });
+    }
+
     // --- UI & NAVIGATION ---
     function toggleSubmenu(submenuId, btnElement) {
         const submenu = $(`#${submenuId}`);
