@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 390" fill="none">
+  <!-- Soft ambient blob behind illustration -->
+  <path d="M98 250C72 195 104 118 168 92C236 64 316 56 378 96C438 135 456 218 416 282C374 348 258 358 176 326C136 310 112 280 98 250Z" fill="#e8f4fa"/>
+
+  <!-- Botanical leaves (left) matching editorial thin-line style -->
+  <g stroke="#0b1f2e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M88 338C70 302 64 268 72 240C92 262 104 294 98 338Z" fill="#0b1f2e"/>
+    <path d="M72 240C78 278 84 310 92 336" stroke="#ffffff" stroke-width="1.5"/>
+    <path d="M116 338C118 308 128 282 146 266C148 292 140 318 126 338Z" fill="#0b1f2e"/>
+    <path d="M146 266C136 292 128 314 121 336" stroke="#ffffff" stroke-width="1.5"/>
+    <path d="M62 338C46 318 38 298 38 280C56 292 68 312 72 338Z" fill="#0b1f2e"/>
+  </g>
+
+  <!-- Botanical stem & leaves (right) -->
+  <g stroke="#0b1f2e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M402 338C414 294 428 258 450 226" fill="none"/>
+    <ellipse cx="426" cy="242" rx="12" ry="6" transform="rotate(-38 426 242)" fill="#0b1f2e"/>
+    <ellipse cx="445" cy="258" rx="12" ry="6" transform="rotate(14 445 258)" fill="#0b1f2e"/>
+    <ellipse cx="412" cy="272" rx="13" ry="6" transform="rotate(-42 412 272)" fill="#0b1f2e"/>
+    <ellipse cx="436" cy="292" rx="13" ry="6" transform="rotate(16 436 292)" fill="#0b1f2e"/>
+    <ellipse cx="400" cy="306" rx="13" ry="6" transform="rotate(-40 400 306)" fill="#0b1f2e"/>
+    <ellipse cx="426" cy="322" rx="12" ry="6" transform="rotate(16 426 322)" fill="#0b1f2e"/>
+  </g>
+
+  <!-- Floating Timetable / Schedule Card -->
+  <g>
+    <rect x="202" y="72" width="194" height="154" rx="22" fill="#ffffff" stroke="#0b1f2e" stroke-width="2.4"/>
+    <!-- Header bar -->
+    <path d="M202 94C202 81.8 211.8 72 224 72H374C386.2 72 396 81.8 396 94V112H202V94Z" fill="#0d6a87" stroke="#0b1f2e" stroke-width="2.4"/>
+    <!-- Calendar binder rings -->
+    <rect x="242" y="58" width="12" height="24" rx="6" fill="#ffffff" stroke="#0b1f2e" stroke-width="2.4"/>
+    <rect x="344" y="58" width="12" height="24" rx="6" fill="#ffffff" stroke="#0b1f2e" stroke-width="2.4"/>
+    <!-- Grid dots / slots -->
+    <rect x="220" y="128" width="38" height="24" rx="6" fill="#e0f2fe" stroke="#0b1f2e" stroke-width="1.8"/>
+    <rect x="268" y="128" width="38" height="24" rx="6" fill="#0284c7" stroke="#0b1f2e" stroke-width="1.8"/>
+    <rect x="316" y="128" width="60" height="24" rx="6" fill="#ffffff" stroke="#0b1f2e" stroke-width="1.8"/>
+    <rect x="220" y="162" width="38" height="24" rx="6" fill="#ffffff" stroke="#0b1f2e" stroke-width="1.8"/>
+    <rect x="268" y="162" width="38" height="24" rx="6" fill="#ffffff" stroke="#0b1f2e" stroke-width="1.8"/>
+    <rect x="316" y="162" width="60" height="24" rx="6" fill="#0d6a87" stroke="#0b1f2e" stroke-width="1.8"/>
+    <!-- Small check marks inside highlighted slots -->
+    <path d="M281 140L285 144L293 136" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M339 174L343 178L351 170" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Swap indicator lines -->
+    <line x1="220" y1="202" x2="294" y2="202" stroke="#0b1f2e" stroke-width="2" stroke-linecap="round"/>
+    <line x1="310" y1="202" x2="362" y2="202" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Floating Swap Arrows Badge -->
+  <g transform="translate(342, 188)">
+    <circle cx="30" cy="30" r="30" fill="#ffffff" stroke="#0b1f2e" stroke-width="2.4"/>
+    <circle cx="30" cy="30" r="22" fill="#e0f2fe"/>
+    <path d="M18 24H40M40 24L34 18M40 24L34 30" stroke="#0d6a87" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M42 36H20M20 36L26 30M20 36L26 42" stroke="#0b1f2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Minimal Chat Bubble (LINE notification feel) -->
+  <g>
+    <path d="M112 96C112 84.9 120.9 76 132 76H172C183.1 76 192 84.9 192 96V110C192 121.1 183.1 130 172 130H148L134 142V130H132C120.9 130 112 121.1 112 110V96Z" fill="#ffffff" stroke="#0b1f2e" stroke-width="2.2" stroke-linejoin="round"/>
+    <line x1="130" y1="98" x2="174" y2="98" stroke="#0d6a87" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="130" y1="109" x2="160" y2="109" stroke="#0b1f2e" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Minimalist Teacher Character (thin-line + deep teal shirt) -->
+  <g stroke="#0b1f2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Hair -->
+    <path d="M156 196C148 182 152 158 172 154C186 151 200 156 206 168C214 176 218 190 212 204C202 208 166 210 156 196Z" fill="#ffffff"/>
+    <!-- Head -->
+    <circle cx="182" cy="182" r="20" fill="#ffffff"/>
+    <!-- Simple expressive eyes & smile -->
+    <circle cx="176" cy="181" r="1.6" fill="#0b1f2e" stroke="none"/>
+    <circle cx="189" cy="181" r="1.6" fill="#0b1f2e" stroke="none"/>
+    <path d="M179 189C182 192 186 192 188 189" stroke-width="2"/>
+    <!-- Hair bang accent -->
+    <path d="M167 169C174 173 185 174 195 168" fill="none"/>
+
+    <!-- Shirt body (solid deep teal accent like Image 2) -->
+    <path d="M138 338L146 244C148 224 164 212 184 212C204 212 220 222 226 240L256 266L240 284L224 272L228 338Z" fill="#0d6a87"/>
+    <!-- Collar -->
+    <path d="M168 214L184 232L200 214C194 210 176 210 168 214Z" fill="#ffffff"/>
+    <!-- Pointing arm -->
+    <path d="M226 248L262 232L272 246L238 268" fill="#ffffff"/>
+    <!-- Left arm holding tablet -->
+    <path d="M146 262L168 282L204 276" fill="none"/>
+
+    <!-- Tablet / Laptop -->
+    <path d="M242 292L258 242H328L312 292H242Z" fill="#ffffff"/>
+    <line x1="226" y1="292" x2="314" y2="292" stroke-width="2.6"/>
+  </g>
+
+  <!-- Subtle ground line -->
+  <line x1="48" y1="338" x2="472" y2="338" stroke="#0b1f2e" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

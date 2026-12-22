@@ -36,43 +36,67 @@
         <p id="app-loader-text" class="app-loader-text">กำลังเชื่อมต่อระบบ โปรดรอสักครู่...</p>
     </div>
     
-    <!-- ================= 1. ส่วนหน้า LOGIN หลัก ================= -->
-    <div id="login-page" class="fixed inset-0 bg-primary flex items-center justify-center z-50 p-4 transition-colors duration-300">
-        <button id="theme-toggle-login" aria-label="สลับโหมดสว่าง/มืด" class="theme-toggle-btn absolute top-4 right-4 p-2.5 rounded-full bg-navy-card/80 hover:bg-navy-main transition-colors shadow-sm">
+    <!-- ================= 1. ส่วนหน้า LOGIN หลัก (Liquid Glass Split-Card) ================= -->
+    <div id="login-page" class="fixed inset-0 bg-primary flex items-center justify-center z-50 p-4 sm:p-6 overflow-y-auto transition-colors duration-300">
+        <button id="theme-toggle-login" aria-label="สลับโหมดสว่าง/มืด" class="theme-toggle-btn absolute top-4 right-4 p-2.5 rounded-full bg-navy-card hover:bg-navy-main transition-colors shadow-md z-10">
             <i class="fa-solid fa-sun text-lg"></i>
         </button>
-        <div class="login-card p-8 w-full max-w-md mx-auto text-center">
-            <div class="mb-5">
-                <img id="login-icon-default" src="assets/icon-192.png" alt="App Icon" class="mx-auto h-20 w-20 rounded-2xl shadow-lg mb-3 object-cover">
-                <img id="login-logo-img" src="" alt="School Logo" class="hidden mx-auto h-24 mb-3 object-contain rounded-xl">
-                <h2 class="text-2xl sm:text-3xl font-bold text-navy-light tracking-tight">ระบบจัดครูสอนแทน</h2>
-                <p class="text-sm text-navy-muted mt-1">ค้นหาตารางสอน • แจ้งลา • จัดสอนแทนออนไลน์</p>
+
+        <div class="login-shell w-full max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-3 my-auto">
+            <!-- Left Panel: White Rounded Frame + Thin-line Illustration -->
+            <div class="login-art-panel hidden md:flex md:col-span-6 flex-col justify-between p-8 text-slate-900">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200 mb-4">
+                        <i class="fa-solid fa-sparkles text-[10px]"></i> Smart Schedule Portal
+                    </span>
+                    <h3 class="text-2xl font-bold text-slate-900 leading-snug">จัดการตารางสอน<br>และสอนแทนอย่างลงตัว</h3>
+                    <p class="text-sm text-slate-500 mt-2">ค้นหาคาบว่าง แจ้งลาออนไลน์ และแจ้งเตือนผ่าน LINE ได้ในที่เดียว</p>
+                </div>
+                <div class="mt-4 flex items-center justify-center">
+                    <img src="assets/login-illustration.svg" alt="ภาพประกอบการจัดตารางสอนและสอนแทน" class="w-full max-h-72 object-contain">
+                </div>
             </div>
-            <form id="login-form" class="space-y-4">
-                <div class="text-left">
-                    <label for="username" class="block text-navy-muted text-sm font-semibold mb-1.5">ชื่อผู้ใช้</label>
-                    <div class="relative">
-                        <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-navy-muted text-sm"></i>
-                        <input type="text" id="username" name="username" placeholder="กรอกชื่อผู้ใช้" class="w-full py-2.5 pl-10 pr-3 leading-tight" required>
-                    </div>
+
+            <!-- Right Panel: Gradient Liquid Glass Login Form -->
+            <div class="login-form-panel md:col-span-6 p-7 sm:p-9 flex flex-col justify-center text-center">
+                <div class="mb-6">
+                    <img id="login-icon-default" src="assets/icon-192.png" alt="App Icon" class="mx-auto h-16 w-16 rounded-2xl shadow-lg mb-3 object-cover ring-2 ring-white/30">
+                    <img id="login-logo-img" src="" alt="School Logo" class="hidden mx-auto h-20 mb-3 object-contain rounded-2xl bg-white/95 p-1.5 shadow-lg">
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">ระบบจัดครูสอนแทน</h2>
+                    <p class="text-sm text-sky-100/85 mt-1">ยินดีต้อนรับ กรุณาเข้าสู่ระบบเพื่อใช้งาน</p>
                 </div>
-                <div class="text-left">
-                    <label for="password" class="block text-navy-muted text-sm font-semibold mb-1.5">รหัสผ่าน</label>
-                    <div class="relative">
-                        <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-navy-muted text-sm"></i>
-                        <input type="password" id="password" name="password" placeholder="กรอกรหัสผ่าน" class="w-full py-2.5 pl-10 pr-10 leading-tight" required>
-                        <button type="button" id="toggle-login-password" aria-label="แสดง/ซ่อนรหัสผ่าน" class="absolute right-3 top-1/2 -translate-y-1/2 text-navy-muted hover:text-navy-light p-1">
-                            <i class="fa-solid fa-eye text-sm"></i>
-                        </button>
+
+                <form id="login-form" class="space-y-4">
+                    <div class="text-left">
+                        <label for="username" class="block text-sky-50/90 text-xs font-semibold mb-1.5 pl-3">ชื่อผู้ใช้</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-user absolute left-4 top-1/2 -translate-y-1/2 text-white/75 text-sm"></i>
+                            <input type="text" id="username" name="username" placeholder="กรอกชื่อผู้ใช้" class="login-glass-input w-full py-2.5 pl-10 pr-4 leading-tight" required>
+                        </div>
                     </div>
+                    <div class="text-left">
+                        <label for="password" class="block text-sky-50/90 text-xs font-semibold mb-1.5 pl-3">รหัสผ่าน</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-white/75 text-sm"></i>
+                            <input type="password" id="password" name="password" placeholder="กรอกรหัสผ่าน" class="login-glass-input w-full py-2.5 pl-10 pr-11 leading-tight" required>
+                            <button type="button" id="toggle-login-password" aria-label="แสดง/ซ่อนรหัสผ่าน" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/80 hover:text-white p-1">
+                                <i class="fa-solid fa-eye text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="login-btn-solid w-full py-2.5 mt-2 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-right-to-bracket"></i>เข้าสู่ระบบ
+                    </button>
+                </form>
+
+                <div class="flex items-center gap-3 my-4">
+                    <div class="flex-1 h-px bg-white/25"></div>
+                    <span class="text-xs text-white/75">หรือ</span>
+                    <div class="flex-1 h-px bg-white/25"></div>
                 </div>
-                <button type="submit" class="btn btn-primary w-full py-2.5 mt-2">
-                    <i class="fa-solid fa-right-to-bracket mr-2"></i>เข้าสู่ระบบ
-                </button>
-            </form>
-            <div class="mt-4 pt-4 border-t border-navy-light">
-                <button type="button" onclick="openRegisterModal()" class="btn btn-secondary w-full py-2.5">
-                    <i class="fa-solid fa-user-plus mr-2"></i>สมัครสมาชิกใหม่
+
+                <button type="button" onclick="openRegisterModal()" class="login-btn-ghost w-full py-2.5 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-user-plus"></i>สมัครสมาชิกใหม่
                 </button>
             </div>
         </div>
