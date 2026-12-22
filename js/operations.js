@@ -147,10 +147,13 @@ function populateScheduleTeacherSelect() {
 
                 let cellInner;
                 if (isEditing) {
-                    // โหมดแก้ไข: กรองวิชาและห้องเรียนตามระดับชั้นที่ครูสอน + แสดง "รหัสวิชา" แบบสั้น
+                    // โหมดแก้ไข: กรองวิชาและห้องเรียนตามระดับชั้นที่ครูสอน + แสดง "ชื่อวิชา ระดับชั้น" แทนรหัสวิชาเพื่อให้อ่านง่ายไม่สับสน
                     const filteredSubjects = getFilteredSubjectsForEntry(entry?.subjectId);
                     const filteredClassrooms = getFilteredClassroomsForEntry(entry?.classroomId);
-                    let subjectOptions = '<option value="">-</option>' + filteredSubjects.map(s => `<option value="${s.id}" ${entry?.subjectId === s.id ? 'selected' : ''}>${escapeHtml(s.code)}</option>`).join('');
+                    let subjectOptions = '<option value="">-</option>' + filteredSubjects.map(s => {
+                        const label = s.level ? `${s.name} ${s.level}` : s.name;
+                        return `<option value="${s.id}" ${entry?.subjectId === s.id ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+                    }).join('');
                     let classroomOptions = '<option value="">-</option>' + filteredClassrooms.map(c => `<option value="${c.id}" ${entry?.classroomId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
                     cellInner = `
                         <select class="schedule-subject-select w-full text-xs text-center bg-transparent border-none outline-none appearance-none cursor-pointer ${textClass1}" data-day="${day.key}" data-period="${period}">${subjectOptions}</select>
@@ -198,7 +201,10 @@ function populateScheduleTeacherSelect() {
                 if (isEditing) {
                     const filteredSubjects = getFilteredSubjectsForEntry(entry?.subjectId);
                     const filteredClassrooms = getFilteredClassroomsForEntry(entry?.classroomId);
-                    let subjectOptions = '<option value="">-- ว่าง --</option>' + filteredSubjects.map(s => `<option value="${s.id}" ${entry?.subjectId === s.id ? 'selected' : ''}>${escapeHtml(s.code)} - ${escapeHtml(s.name)}</option>`).join('');
+                    let subjectOptions = '<option value="">-- ว่าง --</option>' + filteredSubjects.map(s => {
+                        const label = s.level ? `${s.name} ${s.level}` : s.name;
+                        return `<option value="${s.id}" ${entry?.subjectId === s.id ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+                    }).join('');
                     let classroomOptions = '<option value="">-- ห้อง --</option>' + filteredClassrooms.map(c => `<option value="${c.id}" ${entry?.classroomId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
                     return `<div class="p-3 rounded-lg border border-navy-light bg-navy-main flex flex-col gap-2">
                         <div class="flex justify-between text-xs text-navy-muted font-semibold">
