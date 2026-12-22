@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <!-- Deep Teal -> Sky Gradient matching Login Page -->
+    <linearGradient id="bgGrad" x1="36" y1="24" x2="476" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f4c5c"/>
+      <stop offset="52%" stop-color="#0c6887"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+
+    <radialGradient id="glassGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(128 96) rotate(42) scale(340 260)">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#7dd3fc" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+
+    <filter id="iconDepth" x="40" y="30" width="440" height="440" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#072a36" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+
+  <!-- Rounded squircle app icon base -->
+  <rect x="0" y="0" width="512" height="512" rx="116" fill="url(#bgGrad)"/>
+  <rect x="0" y="0" width="512" height="512" rx="116" fill="url(#glassGlow)"/>
+  <rect x="10" y="10" width="492" height="492" rx="108" stroke="#ffffff" stroke-opacity="0.2" stroke-width="2"/>
+
+  <!-- === BALANCED MINIMAL DECORATIVE ELEMENTS (Top-Left & Bottom-Right) === -->
+  <!-- Cute tiny 4-point yellow sparkle (top-left counterweights timetable!) -->
+  <path d="M126 98L131 114L147 119L131 124L126 140L121 124L105 119L121 114L126 98Z" fill="#facc15"/>
+  <!-- Tiny sky twinkle dot & plus (airy rhythm) -->
+  <circle cx="176" cy="108" r="5.5" fill="#bae6fd"/>
+  <g stroke="#bae6fd" stroke-width="5" stroke-linecap="round">
+    <line x1="88" y1="304" x2="88" y2="320"/>
+    <line x1="80" y1="312" x2="96" y2="312"/>
+  </g>
+  <!-- Subtle floating sky diamond (top-right balance) -->
+  <circle cx="448" cy="128" r="5" fill="#bae6fd"/>
+
+  <g filter="url(#iconDepth)">
+    <!-- === BACKGROUND: TIMETABLE / SCHEDULE BOARD === -->
+    <g stroke="#0b1f2e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
+      <!-- White timetable card body -->
+      <rect x="260" y="96" width="186" height="162" rx="18" fill="#ffffff" stroke="#0b1f2e"/>
+      <!-- Solid dark black timetable header -->
+      <path d="M260 114C260 104.1 268.1 96 278 96H428C437.9 96 446 104.1 446 114V130H260V114Z" fill="#0b1f2e" stroke="none"/>
+      <line x1="260" y1="130" x2="446" y2="130"/>
+      <!-- Binder rings -->
+      <rect x="304" y="72" width="16" height="34" rx="8" fill="#ffffff" stroke="#0b1f2e" stroke-width="6"/>
+      <rect x="386" y="72" width="16" height="34" rx="8" fill="#ffffff" stroke="#0b1f2e" stroke-width="6"/>
+      <!-- Grid lines -->
+      <line x1="322" y1="130" x2="322" y2="258" stroke-width="4.5" stroke-opacity="0.72"/>
+      <line x1="384" y1="130" x2="384" y2="258" stroke-width="4.5" stroke-opacity="0.72"/>
+      <line x1="260" y1="173" x2="446" y2="173" stroke-width="4.5" stroke-opacity="0.72"/>
+      <line x1="260" y1="216" x2="446" y2="216" stroke-width="4.5" stroke-opacity="0.72"/>
+      <!-- Yellow highlighted period slot + checkmark -->
+      <rect x="324" y="175" width="58" height="39" fill="#facc15" stroke="none"/>
+      <path d="M341 194L349 202L368 183" stroke="#0b1f2e" stroke-width="6.5"/>
+    </g>
+
+    <!-- Radiating happy dash ticks above timetable -->
+    <g stroke="#bae6fd" stroke-width="5.5" stroke-linecap="round">
+      <line x1="330" y1="44" x2="334" y2="57"/>
+      <line x1="356" y1="38" x2="356" y2="52"/>
+      <line x1="382" y1="45" x2="378" y2="58"/>
+    </g>
+
+    <!-- === FOREGROUND: EXPRESSIVE PRESENTING TEACHER WITH CRISP WHITE SHIRT === -->
+    <g stroke="#0b1f2e" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Crisp solid WHITE shirt torso base (high contrast on Deep Teal!) -->
+      <path d="M128 296C106 312 96 346 108 384C118 416 148 434 190 430C220 426 244 412 258 394L252 332C282 326 312 308 336 284L312 258C288 282 256 294 222 286L212 268L150 272Z" fill="#ffffff"/>
+
+      <!-- Raised gesturing hand presenting the timetable -->
+      <path d="M308 260C308 244 316 236 322 242C324 246 322 252 320 258" fill="#ffffff" stroke-width="5.5"/>
+      <path d="M320 254L344 236" stroke-width="5.5"/>
+      <path d="M328 262L354 244" stroke-width="5.5"/>
+      <path d="M334 272L360 254" stroke-width="5.5"/>
+      <path d="M336 284L358 270" stroke-width="5.5"/>
+
+      <!-- Sweeping lower sleeve accent + open hand -->
+      <path d="M148 340C156 382 184 402 222 396C236 394 248 388 262 378" fill="none"/>
+      <path d="M180 358C194 372 212 372 232 360" fill="none"/>
+      <path d="M228 360L246 398" stroke-width="5.2"/>
+      <!-- Open presenting lower hand (white fill so crisp!) -->
+      <path d="M250 370C256 360 266 356 274 360L292 352L302 368L296 382C284 388 272 390 262 378Z" fill="#ffffff" stroke-width="5.2"/>
+      <path d="M276 364L298 358" stroke-width="4.5"/>
+      <path d="M278 374L300 368" stroke-width="4.5"/>
+
+      <!-- 3 Tiny dark buttons down the white shirt -->
+      <circle cx="192" cy="316" r="4.2" fill="#0b1f2e" stroke="none"/>
+      <circle cx="196" cy="336" r="4.2" fill="#0b1f2e" stroke="none"/>
+      <circle cx="198" cy="356" r="4.2" fill="#0b1f2e" stroke="none"/>
+
+      <!-- Solid dark black pointed bow collar (classic pop on white shirt!) -->
+      <path d="M156 268L182 292L172 308L142 290Z" fill="#0b1f2e" stroke="#0b1f2e" stroke-width="2"/>
+      <path d="M182 292L218 278L210 302Z" fill="#0b1f2e" stroke="#0b1f2e" stroke-width="2"/>
+
+      <!-- Tied ponytail (solid dark black + yellow hair tie!) -->
+      <path d="M128 194C116 184 96 178 80 184C84 198 86 214 96 228C104 216 116 204 126 196Z" fill="#0b1f2e"/>
+      <line x1="94" y1="202" x2="112" y2="198" stroke="#ffffff" stroke-width="4.2"/>
+      <path d="M132 188C136 192 134 202 128 204" stroke="#facc15" stroke-width="7.5"/>
+
+      <!-- Full white face backing -->
+      <ellipse cx="190" cy="224" rx="40" ry="46" fill="#ffffff" stroke="none"/>
+      <!-- Ear -->
+      <path d="M148 226C136 222 134 238 144 242C150 244 154 242 156 238" fill="#ffffff"/>
+      <path d="M142 232C146 230 148 234 148 236" stroke-width="4"/>
+
+      <!-- Face jaw / chin curve -->
+      <path d="M156 242C162 262 176 274 198 274C218 274 230 258 230 236C230 226 228 218 224 212" fill="none"/>
+
+      <!-- Hair crown & cute parted bangs (solid dark black!) -->
+      <path d="M130 222C122 198 136 172 162 166C174 162 184 156 198 162C212 168 222 180 226 194C208 200 190 198 174 188L176 214C166 206 156 198 152 214C144 218 136 220 130 222Z" fill="#0b1f2e"/>
+      <path d="M158 178C164 192 172 204 176 214" stroke="#ffffff" stroke-width="4"/>
+
+      <!-- Cute round glasses + bridge + quirky angled nose + D-smile -->
+      <circle cx="182" cy="228" r="14" fill="none" stroke-width="5"/>
+      <circle cx="216" cy="228" r="14" fill="none" stroke-width="5"/>
+      <line x1="196" y1="228" x2="202" y2="228" stroke-width="5"/>
+      <line x1="158" y1="226" x2="168" y2="228" stroke-width="4.8"/>
+      <circle cx="184" cy="228" r="3" fill="#0b1f2e" stroke="none"/>
+      <circle cx="218" cy="228" r="3" fill="#0b1f2e" stroke="none"/>
+      <path d="M200 228L210 246L194 246" fill="none" stroke-width="4.6"/>
+      <path d="M174 252C176 266 190 268 194 254Z" fill="#ffffff" stroke-width="4.6"/>
+    </g>
+
+    <!-- === CUTE MINIMAL FLOATING PENCIL (Bottom-Right teaching cue, balances composition!) === -->
+    <g transform="translate(384 316) rotate(-32)" stroke="#0b1f2e" stroke-width="5" stroke-linejoin="round">
+      <!-- Pencil body (golden yellow matching checkmark!) -->
+      <rect x="0" y="0" width="52" height="18" rx="4" fill="#facc15"/>
+      <!-- Eraser end -->
+      <rect x="-14" y="0" width="16" height="18" rx="4" fill="#e0f2fe"/>
+      <!-- Tip -->
+      <path d="M52 0L70 9L52 18Z" fill="#ffffff"/>
+      <path d="M64 6L70 9L64 12Z" fill="#0b1f2e" stroke="none"/>
+    </g>
+  </g>
+
+  <!-- Signature playful loop-de-loop squiggle under pointing hand -->
+  <path d="M316 396C340 404 358 388 352 374C346 362 332 366 334 378C338 396 370 396 398 368" stroke="#bae6fd" stroke-width="5.2" stroke-linecap="round" fill="none"/>
+</svg>
