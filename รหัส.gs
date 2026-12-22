@@ -4,7 +4,7 @@ const PDF_DESTINATION_FOLDER_ID = '1Nrzn-sjqrXN0YXPWXLbgfYhPATX50Xy0'; // ID ข
 
 
 const SHEET_CONFIG = {
-  users: { name: 'Users', headers: ['id', 'username', 'password', 'role', 'teacherId', 'displayName', 'email', 'gradeLevels', 'shopDutyDays'] },
+  users: { name: 'Users', headers: ['id', 'username', 'password', 'role', 'teacherId', 'displayName', 'email', 'gradeLevels', 'shopDutyDays', 'photoUrl'] },
   teachers: { name: 'Teachers', headers: ['id', 'code', 'name', 'primaryLearningAreaId', 'gradeLevels', 'shopDutyDays'] },
   learningAreas: { name: 'LearningAreas', headers: ['id', 'name'] },
   subjects: { name: 'Subjects', headers: ['id', 'code', 'name', 'learningAreaId', 'level'] },
@@ -2483,27 +2483,32 @@ function getPublicConfig() {
   }
 }
 
+function buildAllAppData_(ss, role) {
+  const appData = {};
+  for (const key in SHEET_CONFIG) {
+    if (key === 'lineMessages' && role === 'teacher') {
+      appData[key] = [];
+      continue;
+    }
+    const config = SHEET_CONFIG[key];
+    const sheet = getSheet(ss, config.name);
+    ensureHeaders(sheet, config.headers);
+    let rows = sheetDataToObjectArray(sheet, config.headers);
+    if (key === 'users') {
+      rows = rows.map(sanitizeUser_);
+    }
+    appData[key] = rows;
+  }
+  return appData;
+}
+
 function getAllData(token) {
   const auth = requireAuth_(token);
   if (!auth.ok) return auth.response;
 
   try {
     const ss = getSpreadsheet_();
-    const appData = {};
-    for (const key in SHEET_CONFIG) {
-      if (key === 'lineMessages' && auth.session.role === 'teacher') {
-        appData[key] = [];
-        continue;
-      }
-      const config = SHEET_CONFIG[key];
-      const sheet = getSheet(ss, config.name);
-      ensureHeaders(sheet, config.headers);
-      let rows = sheetDataToObjectArray(sheet, config.headers);
-      if (key === 'users') {
-        rows = rows.map(sanitizeUser_);
-      }
-      appData[key] = rows;
-    }
+    const appData = buildAllAppData_(ss, auth.session.role);
     return { status: 'success', data: appData };
   } catch (e) {
     Logger.log(e);
@@ -3587,6 +3592,9 @@ function saveUserAndTeacher(ss, userData) {
   } else if (userRowIndex !== -1) {
     userToSave.password = allUsers[userRowIndex].password || '';
   }
+  if (userToSave.photoUrl === undefined && userRowIndex !== -1) {
+    userToSave.photoUrl = allUsers[userRowIndex].photoUrl || '';
+  }
 
   if (userRowIndex !== -1) {
     const range = userSheet.getRange(userRowIndex + 2, 1, 1, userHeaders.length);
@@ -4233,6 +4241,7 @@ function checkLogin(arg1, arg2) {
 
       const sessionToken = createSession_(foundUser);
       const safeUser = sanitizeUser_(foundUser);
+      const bundledAppData = buildAllAppData_(ss, safeUser.role);
 
       return {
         status: 'success',
@@ -4242,7 +4251,8 @@ function checkLogin(arg1, arg2) {
         targetView: targetView,
         sessionToken: sessionToken,
         user: safeUser,
-        data: safeUser
+        data: safeUser,
+        appData: bundledAppData
       };
     } else {
       return {
@@ -4290,6 +4300,12 @@ function updateMyProfile(data, token) {
       }
       if (data.gradeLevels !== undefined) targetUser.gradeLevels = String(data.gradeLevels || '').trim();
       if (data.shopDutyDays !== undefined) targetUser.shopDutyDays = String(data.shopDutyDays || '').trim();
+      if (data.photoUrl !== undefined) {
+        const cleanUrl = String(data.photoUrl || '').trim();
+        if (cleanUrl === '' || /^https?:\/\//i.test(cleanUrl) || /^data:image\/(png|jpeg|jpg|webp);base64,/i.test(cleanUrl)) {
+          targetUser.photoUrl = cleanUrl;
+        }
+      }
       if (data.newPassword && String(data.newPassword).trim() !== '') {
         if (String(data.newPassword).trim().length < 6) {
           return { status: 'error', message: 'รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร' };

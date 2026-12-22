@@ -1,5 +1,4 @@
 $(document).ready(function () {
-        showLoading();
         const savedTheme = localStorage.getItem('theme') || 'dark';
         applyTheme(savedTheme);
         initializeApp();
@@ -8,21 +7,33 @@ $(document).ready(function () {
             submitHandler: function (form) {
                 const username = $('#username').val();
                 const password = $('#password').val();
-                showLoading('กำลังเข้าสู่ระบบ...');
-                // แก้ไข: เดิมเช็คกับ appData.users ที่โหลดไว้ตอนเปิดหน้าเว็บครั้งแรกเท่านั้น (ข้อมูลเก่าค้าง)
-                // ทำให้ผู้ที่เพิ่งสมัครสมาชิกใหม่ (ยังไม่มีใน appData ที่โหลดไว้) ล็อกอินไม่ผ่าน
-                // ต้องเรียก checkLogin() ฝั่ง Server เพื่อตรวจสอบกับข้อมูลล่าสุดในชีตเสมอ
+                showLoading('กำลังตรวจสอบข้อมูลและเตรียมระบบ...');
+                // เรียก checkLogin() ฝั่ง Server ซึ่งคืนค่าทั้ง sessionToken, user และ appData ในรอบเดียว
+                // เพื่อไม่ต้องโหลดซ้ำ 2 รอบ และแสดงหน้า Welcome Loader (รูปครูหรือเครื่องหมายถูก + ชื่อครู) แทน popup
                 google.script.run
                     .withSuccessHandler(response => {
-                        hideLoading();
                         if (response && response.success) {
                             const user = response.user || response.data;
                             if (response.sessionToken) {
                                 sessionStorage.setItem('sessionToken', response.sessionToken);
                             }
                             sessionStorage.setItem('loggedInUser', JSON.stringify(user));
-                            Swal.fire({ icon: 'success', title: 'เข้าสู่ระบบสำเร็จ!', text: `ยินดีต้อนรับ ${user.displayName || user.username}`, showConfirmButton: false, timer: 1500 }).then(checkAuth);
+                            currentUser = user;
+                            currentRole = user.role;
+
+                            showWelcomeLoader(user, 'เข้าสู่ระบบสำเร็จ • กำลังเปิดหน้าหลัก...');
+
+                            if (response.appData) {
+                                applyLoadedAppData(response.appData);
+                                setTimeout(() => {
+                                    hideLoading();
+                                }, 650);
+                            } else {
+                                // กรณีหลังบ้านยังเป็นเวอร์ชันเก่าที่ไม่ได้ส่ง appData มาพร้อมกัน
+                                loadAuthenticatedAppData(true);
+                            }
                         } else {
+                            hideLoading();
                             Swal.fire('ข้อผิดพลาด', (response && response.message) || 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง', 'error');
                         }
                     })

@@ -106,14 +106,53 @@
     };
 
     let _skeletonTimer = null;
+    window._defaultSchoolTitle = 'ระบบจัดครูสอนแทน';
+    window._lastSwapSyncAt = 0;
+
+    const resetLoaderToDefault = () => {
+        $('#app-loader-logo').removeClass('hidden');
+        $('#app-loader-welcome-visual').addClass('hidden');
+        $('#app-loader-kicker').addClass('hidden');
+        $('#app-loader-title').text(window._defaultSchoolTitle || 'ระบบจัดครูสอนแทน');
+    };
 
     const showLoading = (text = "กำลังเชื่อมต่อระบบ โปรดรอสักครู่...") => {
         const $loader = $('#app-loader');
         if ($loader.length) {
+            resetLoaderToDefault();
             $('#app-loader-text').text(text);
             $loader.removeClass('is-hidden');
         }
     };
+
+    const showWelcomeLoader = (user, subtitle = "เข้าสู่ระบบสำเร็จ • กำลังเปิดหน้าหลัก...") => {
+        const $loader = $('#app-loader');
+        if (!$loader.length) return;
+        const displayName = (user && (user.displayName || user.username)) || 'ผู้ใช้งาน';
+        const photoUrl = user && user.photoUrl ? String(user.photoUrl).trim() : '';
+
+        $('#app-loader-logo').addClass('hidden');
+        $('#app-loader-welcome-visual').removeClass('hidden');
+        $('#app-loader-kicker').text('ยินดีต้อนรับ').removeClass('hidden');
+        $('#app-loader-title').text(displayName);
+        $('#app-loader-text').text(subtitle);
+
+        if (photoUrl) {
+            const $img = $('#app-loader-avatar-img');
+            $('#app-loader-check-emblem').addClass('hidden');
+            $('#app-loader-avatar-wrap').removeClass('hidden');
+            $img.off('error').on('error', function () {
+                $('#app-loader-avatar-wrap').addClass('hidden');
+                $('#app-loader-check-emblem').removeClass('hidden');
+            }).attr('src', photoUrl);
+        } else {
+            $('#app-loader-avatar-wrap').addClass('hidden');
+            $('#app-loader-check-emblem').removeClass('hidden');
+        }
+
+        $loader.removeClass('is-hidden');
+    };
+
     const hideLoading = () => {
         const $loader = $('#app-loader');
         if ($loader.length) {
@@ -184,58 +223,106 @@
     }
 
     // --- INITIALIZATION AND AUTH ---
+    function applyPublicConfigUI(cfg) {
+        if (!cfg) return;
+        if (cfg.learningAreas && Array.isArray(cfg.learningAreas)) {
+            appData.learningAreas = cfg.learningAreas;
+        }
+        if (cfg.schoolLogo) {
+            $('#login-icon-default').addClass('hidden');
+            $('#login-logo-img').attr('src', cfg.schoolLogo).removeClass('hidden');
+            $('#app-loader-logo').attr('src', cfg.schoolLogo);
+        }
+        if (cfg.schoolName) {
+            window._defaultSchoolTitle = cfg.schoolName;
+            if (!$('#app-loader-welcome-visual').is(':visible')) {
+                $('#app-loader-title').text(cfg.schoolName);
+            }
+        }
+    }
+
+    function applyLoadedAppData(data) {
+        appData = data || {};
+        window._lastSwapSyncAt = Date.now();
+
+        const logoSetting = (appData.settings || []).find(s => s.key === 'schoolLogo');
+        const schoolNameSetting = (appData.settings || []).find(s => s.key === 'schoolName');
+        const publicCfg = {
+            schoolLogo: logoSetting ? logoSetting.value : '',
+            schoolName: schoolNameSetting ? schoolNameSetting.value : '',
+            learningAreas: appData.learningAreas || []
+        };
+        applyPublicConfigUI(publicCfg);
+        try {
+            localStorage.setItem('publicConfigCache', JSON.stringify(publicCfg));
+        } catch (e) {}
+
+        if (appData.substitutions && Array.isArray(appData.substitutions)) {
+            appData.substitutions.forEach(sub => {
+                if (sub.date && typeof sub.date === 'string') {
+                    sub.date = sub.date.split('T')[0];
+                }
+            });
+        }
+        $('#current-user-display').text(`${currentUser.displayName || currentUser.username} (${getRoleDisplayName(currentRole)})`);
+        $('#login-page').addClass('hidden');
+        $('#main-app-page').removeClass('hidden').css('display', 'flex');
+        showSection('dashboard', $('.nav-link[onclick*="dashboard"]'));
+        renderNotifications();
+    }
+
     function initializeApp() {
-        showLoading("กำลังเตรียมระบบ...");
+        // แสดงค่าโลโก้/ชื่อโรงเรียนจากแคชทันที เพื่อไม่ต้องรอเซิร์ฟเวอร์ตอนเปิดหน้าเว็บ
+        try {
+            const cachedCfg = JSON.parse(localStorage.getItem('publicConfigCache') || 'null');
+            if (cachedCfg) applyPublicConfigUI(cachedCfg);
+        } catch (e) {}
+
+        const loggedInUserString = sessionStorage.getItem('loggedInUser');
+        const token = getSessionToken();
+
+        // หากมีเซสชันล็อกอินอยู่แล้ว ให้ข้าม getPublicConfig() ไปโหลดข้อมูลระบบครั้งเดียวเลย (ลดการโหลด 2 รอบเหลือรอบเดียว)
+        if (loggedInUserString && token) {
+            checkAuth();
+            return;
+        }
+
+        // ยังไม่ล็อกอิน: เปิดหน้า Login ทันที แล้วค่อยซิงค์ publicConfig เงียบๆ เบื้องหลัง
+        $('#login-page').removeClass('hidden');
+        $('#main-app-page').addClass('hidden').css('display', '');
+        hideLoading();
+
         google.script.run
             .withSuccessHandler(response => {
-                handleBackendResponse(response, (res) => {
-                    const cfg = res.data || {};
-                    appData.learningAreas = cfg.learningAreas || [];
-                    if (cfg.schoolLogo) {
-                        $('#login-icon-default').addClass('hidden');
-                        $('#login-logo-img').attr('src', cfg.schoolLogo).removeClass('hidden');
-                        $('#app-loader-logo').attr('src', cfg.schoolLogo);
-                    }
-                    checkAuth();
-                });
+                if (typeof response === 'string') {
+                    try { response = JSON.parse(response); } catch (e) { return; }
+                }
+                if (response && response.status === 'success' && response.data) {
+                    applyPublicConfigUI(response.data);
+                    try {
+                        localStorage.setItem('publicConfigCache', JSON.stringify(response.data));
+                    } catch (e) {}
+                }
             })
-            .withFailureHandler(handleBackendFailure)
+            .withFailureHandler(() => {})
             .getPublicConfig();
     }
 
-    function loadAuthenticatedAppData() {
+    function loadAuthenticatedAppData(useWelcomeLoader = true) {
         const token = getSessionToken();
         if (!token) {
             checkAuth();
             return;
         }
-        showLoading("กำลังโหลดข้อมูลระบบ...");
+        if (useWelcomeLoader && currentUser) {
+            showWelcomeLoader(currentUser, 'กำลังโหลดข้อมูลของคุณ...');
+        } else {
+            showLoading("กำลังโหลดข้อมูลระบบ...");
+        }
         google.script.run
             .withSuccessHandler(response => {
                 handleBackendResponse(response, (res) => {
-                    appData = res.data;
-                    const logoSetting = (appData.settings || []).find(s => s.key === 'schoolLogo');
-                    if (logoSetting && logoSetting.value) {
-                        $('#login-icon-default').addClass('hidden');
-                        $('#login-logo-img').attr('src', logoSetting.value).removeClass('hidden');
-                        $('#app-loader-logo').attr('src', logoSetting.value);
-                    }
-                    const schoolNameSetting = (appData.settings || []).find(s => s.key === 'schoolName');
-                    if (schoolNameSetting && schoolNameSetting.value) {
-                        $('#app-loader-title').text(schoolNameSetting.value);
-                    }
-                    if (appData.substitutions && Array.isArray(appData.substitutions)) {
-                        appData.substitutions.forEach(sub => {
-                            if (sub.date && typeof sub.date === 'string') {
-                                sub.date = sub.date.split('T')[0];
-                            }
-                        });
-                    }
-                    $('#current-user-display').text(`${currentUser.displayName || currentUser.username} (${getRoleDisplayName(currentRole)})`);
-                    $('#login-page').addClass('hidden');
-                    $('#main-app-page').removeClass('hidden').css('display', 'flex');
-                    showSection('dashboard', $('.nav-link[onclick*="dashboard"]'));
-                    renderNotifications();
+                    applyLoadedAppData(res.data);
                 });
             })
             .withFailureHandler(handleBackendFailure)
@@ -248,7 +335,7 @@
         if (loggedInUserString && token) {
             currentUser = JSON.parse(loggedInUserString);
             currentRole = currentUser.role;
-            loadAuthenticatedAppData();
+            loadAuthenticatedAppData(true);
         } else {
             sessionStorage.removeItem('loggedInUser');
             sessionStorage.removeItem('sessionToken');
@@ -300,11 +387,26 @@
             </label>
         `).join('');
 
+        const currentPhotoUrl = currentUser.photoUrl || '';
         Swal.fire({
             title: 'แก้ไขข้อมูลส่วนตัว',
             width: '560px',
             html: `
                 <div class="text-left space-y-3 mt-2 max-h-[65vh] overflow-y-auto px-1">
+                    <div class="flex items-center gap-3 p-2.5 rounded-xl border border-gray-500/30">
+                        <img id="profile-photo-preview" src="${escapeHtml(currentPhotoUrl || 'assets/icon-192.png')}" alt="รูปโปรไฟล์" class="w-14 h-14 rounded-full object-cover border-2 border-sky-400/60 flex-shrink-0">
+                        <div class="flex-1 min-w-0 space-y-1.5">
+                            <label class="block text-xs font-semibold">รูปโปรไฟล์ครู (แสดงตอนเข้าสู่ระบบ)</label>
+                            <div class="flex items-center gap-2">
+                                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-400 hover:bg-sky-500/30 cursor-pointer">
+                                    <i class="fa-solid fa-camera"></i> เลือกรูปภาพ
+                                    <input id="profile-photo-file" type="file" accept="image/*" class="hidden">
+                                </label>
+                                <button type="button" id="profile-photo-clear" class="text-xs text-rose-400 hover:underline ${currentPhotoUrl ? '' : 'hidden'}">ลบรูป</button>
+                            </div>
+                            <input id="profile-photo-url" type="text" class="w-full py-1 px-2.5 text-xs rounded border border-gray-500/40 bg-transparent" placeholder="หรือวางลิงก์รูปภาพ (https://...)" value="${escapeHtml(currentPhotoUrl)}">
+                        </div>
+                    </div>
                     <div>
                         <label class="block text-sm font-semibold mb-1">ชื่อ-นามสกุล (ชื่อที่แสดง)</label>
                         <input id="profile-display-name" type="text" class="w-full py-2 px-3 rounded border border-gray-500/40 bg-transparent" value="${escapeHtml(currentUser.displayName || '')}">
@@ -331,12 +433,57 @@
                     </div>
                 </div>
             `,
+            didOpen: () => {
+                const fileInput = document.getElementById('profile-photo-file');
+                const urlInput = document.getElementById('profile-photo-url');
+                const preview = document.getElementById('profile-photo-preview');
+                const clearBtn = document.getElementById('profile-photo-clear');
+
+                urlInput.addEventListener('input', () => {
+                    const val = urlInput.value.trim();
+                    preview.src = val || 'assets/icon-192.png';
+                    clearBtn.classList.toggle('hidden', !val);
+                });
+
+                clearBtn.addEventListener('click', () => {
+                    urlInput.value = '';
+                    preview.src = 'assets/icon-192.png';
+                    clearBtn.classList.add('hidden');
+                });
+
+                fileInput.addEventListener('change', (ev) => {
+                    const file = ev.target.files && ev.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            const size = 160;
+                            const canvas = document.createElement('canvas');
+                            canvas.width = size;
+                            canvas.height = size;
+                            const ctx = canvas.getContext('2d');
+                            const minSide = Math.min(img.width, img.height);
+                            const sx = (img.width - minSide) / 2;
+                            const sy = (img.height - minSide) / 2;
+                            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+                            const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+                            urlInput.value = dataUrl;
+                            preview.src = dataUrl;
+                            clearBtn.classList.remove('hidden');
+                        };
+                        img.src = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                });
+            },
             showCancelButton: true,
             confirmButtonText: 'บันทึกข้อมูล',
             cancelButtonText: 'ยกเลิก',
             preConfirm: () => {
                 const displayName = document.getElementById('profile-display-name').value.trim();
                 const email = document.getElementById('profile-email').value.trim();
+                const photoUrl = document.getElementById('profile-photo-url').value.trim();
                 const primaryLearningAreaId = document.getElementById('profile-learning-area').value;
                 const gradeLevels = Array.from(document.querySelectorAll('.profile-grade-cb:checked')).map(el => el.value).join(',');
                 const shopDutyDays = Array.from(document.querySelectorAll('.profile-shop-cb:checked')).map(el => el.value).join(',');
@@ -354,7 +501,7 @@
                     Swal.showValidationMessage('รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร');
                     return false;
                 }
-                return { displayName, email, primaryLearningAreaId, gradeLevels, shopDutyDays, newPassword: newPassword.trim() };
+                return { displayName, email, photoUrl, primaryLearningAreaId, gradeLevels, shopDutyDays, newPassword: newPassword.trim() };
             }
         }).then((result) => {
             if (result.isConfirmed) {

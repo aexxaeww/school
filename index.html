@@ -26,9 +26,19 @@
 </head>
 
 <body class="flex flex-col h-screen overflow-hidden">
-    <!-- Branded Fullscreen Loader (Logo + Progress Bar) -->
+    <!-- Branded Fullscreen Loader (Logo / Welcome Avatar + Progress Bar) -->
     <div id="app-loader" class="app-loader is-hidden" role="status" aria-live="polite">
         <img id="app-loader-logo" src="assets/icon-192.png" alt="Logo" class="app-loader-logo">
+        <div id="app-loader-welcome-visual" class="app-loader-welcome-visual hidden">
+            <div id="app-loader-check-emblem" class="app-loader-check-emblem">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <div id="app-loader-avatar-wrap" class="app-loader-avatar-wrap hidden">
+                <img id="app-loader-avatar-img" src="" alt="รูปโปรไฟล์ครู" class="app-loader-avatar-img">
+                <span class="app-loader-avatar-badge"><i class="fa-solid fa-check"></i></span>
+            </div>
+        </div>
+        <div id="app-loader-kicker" class="app-loader-kicker hidden">ยินดีต้อนรับ</div>
         <div id="app-loader-title" class="app-loader-title">ระบบจัดครูสอนแทน</div>
         <div class="app-loader-bar">
             <div class="app-loader-bar-fill"></div>

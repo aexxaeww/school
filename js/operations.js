@@ -200,48 +200,67 @@ function populateScheduleTeacherSelect() {
 
     // --- SWAP CLASSES FUNCTIONS ---
 
+    function syncSwapCurrentUserTeacherId() {
+        const freshUser = (appData.users || []).find(u => u.id === currentUser.id);
+        if (freshUser && freshUser.teacherId && freshUser.teacherId !== currentUser.teacherId) {
+            currentUser.teacherId = freshUser.teacherId;
+            sessionStorage.setItem('loggedInUser', JSON.stringify(currentUser));
+        }
+
+        const hasOwnSchedules = (appData.schedules || []).some(s => String(s.teacherId).trim() === String(currentUser.teacherId || '').trim());
+        if (!hasOwnSchedules) {
+            const myName = String(currentUser.displayName || '').trim().toLowerCase();
+            const myUser = String(currentUser.username || '').trim().toLowerCase();
+            const matchedTeacher = (appData.teachers || []).find(t => {
+                const tName = String(t.name || '').trim().toLowerCase();
+                const tCode = String(t.code || '').trim().toLowerCase();
+                const nameMatch = (myName && tName === myName) || (myUser && tCode === myUser);
+                return nameMatch && (appData.schedules || []).some(s => String(s.teacherId).trim() === String(t.id).trim());
+            });
+            if (matchedTeacher) {
+                currentUser.teacherId = matchedTeacher.id;
+                sessionStorage.setItem('loggedInUser', JSON.stringify(currentUser));
+            }
+        }
+    }
+
     function initializeSwapClasses() {
         $('#swap-partners-section').addClass('hidden');
+        syncSwapCurrentUserTeacherId();
 
-        // ดึงข้อมูลล่าสุดใหม่ทุกครั้งที่เข้าหน้านี้ (แก้บั๊กที่บทบาทอื่นๆ เพิ่งถูกผูกข้อมูลครู/ตารางสอนเข้าไป
-        // แต่ appData ในเบราว์เซอร์ยังเป็นข้อมูลเก่าที่โหลดไว้ตอน login ครั้งแรก เลยไม่เห็นข้อมูลใหม่)
-        // สำคัญ: ต้องรีเฟรช currentUser.teacherId ด้วย ไม่ใช่แค่ appData เฉยๆ เพราะถ้าบัญชีนี้เพิ่งถูกผูก
-        // ข้อมูลครูหลัง login ไปแล้ว ค่า teacherId ที่ค้างอยู่ใน session ตอน login จะยังเป็นค่าเก่า/ว่างอยู่
-        showLoading('กำลังโหลดตารางสอนล่าสุด...');
+        // แสดงตารางสอนและคำขอแลกคาบจากหน่วยความจำทันที (0ms ไม่ต้องขึ้นหน้าโหลดเต็มจอให้รอนาน)
+        if (currentUser.teacherId) {
+            $('#swap-teacher-name').text(currentUser.displayName || currentUser.username);
+            renderSwapScheduleGrid();
+            renderPendingSwapRequests();
+        }
+
+        // ซิงค์ข้อมูลล่าสุดเบื้องหลังเงียบๆ เฉพาะเมื่อข้อมูลเก่าเกิน 30 วินาที หรือยังไม่พบ teacherId
+        const isStale = (Date.now() - (window._lastSwapSyncAt || 0)) > 30000;
+        if (!isStale && currentUser.teacherId) {
+            return;
+        }
+
+        if (!currentUser.teacherId) {
+            showLoading('กำลังตรวจสอบข้อมูลตารางสอน...');
+        }
+
         google.script.run
             .withSuccessHandler(response => {
                 hideLoading();
-                handleBackendResponse(response, (res) => {
-                    appData.teachers = res.data.teachers;
-                    appData.schedules = res.data.schedules;
-                    appData.subjects = res.data.subjects;
-                    appData.classrooms = res.data.classrooms;
-                    appData.swapRequests = res.data.swapRequests;
-                    appData.users = res.data.users;
+                if (typeof response === 'string') {
+                    try { response = JSON.parse(response); } catch (e) { return; }
+                }
+                if (response && response.status === 'success' && response.data) {
+                    appData.teachers = response.data.teachers;
+                    appData.schedules = response.data.schedules;
+                    appData.subjects = response.data.subjects;
+                    appData.classrooms = response.data.classrooms;
+                    appData.swapRequests = response.data.swapRequests;
+                    appData.users = response.data.users;
+                    window._lastSwapSyncAt = Date.now();
 
-                    // sync currentUser.teacherId ให้ตรงกับข้อมูลล่าสุดในชีต (เผื่อเพิ่งถูกผูกข้อมูลครูหลัง login)
-                    const freshUser = (res.data.users || []).find(u => u.id === currentUser.id);
-                    if (freshUser && freshUser.teacherId !== currentUser.teacherId) {
-                        currentUser.teacherId = freshUser.teacherId;
-                        sessionStorage.setItem('loggedInUser', JSON.stringify(currentUser));
-                    }
-
-                    // หาก teacherId ปัจจุบันยังไม่มีคาบสอน ให้ลองค้นหาครูชื่อเดียวกันในชีต Teachers ที่มีตารางสอนอยู่จริง
-                    const hasOwnSchedules = (appData.schedules || []).some(s => String(s.teacherId).trim() === String(currentUser.teacherId || '').trim());
-                    if (!hasOwnSchedules) {
-                        const myName = String(currentUser.displayName || '').trim().toLowerCase();
-                        const myUser = String(currentUser.username || '').trim().toLowerCase();
-                        const matchedTeacher = (appData.teachers || []).find(t => {
-                            const tName = String(t.name || '').trim().toLowerCase();
-                            const tCode = String(t.code || '').trim().toLowerCase();
-                            const nameMatch = (myName && tName === myName) || (myUser && tCode === myUser);
-                            return nameMatch && (appData.schedules || []).some(s => String(s.teacherId).trim() === String(t.id).trim());
-                        });
-                        if (matchedTeacher) {
-                            currentUser.teacherId = matchedTeacher.id;
-                            sessionStorage.setItem('loggedInUser', JSON.stringify(currentUser));
-                        }
-                    }
+                    syncSwapCurrentUserTeacherId();
 
                     if (!currentUser.teacherId) {
                         Swal.fire('ข้อผิดพลาด', 'บัญชีของคุณไม่ได้ผูกกับข้อมูลครู ไม่สามารถหาคู่แลกคาบได้ กรุณาให้ผู้ดูแลระบบผูกข้อมูลครูให้บัญชีนี้ก่อน (เข้าไปที่จัดการผู้ใช้ แล้วกดบันทึกซ้ำ)', 'error');
@@ -249,15 +268,19 @@ function populateScheduleTeacherSelect() {
                         return;
                     }
 
-                    $('#swap-teacher-name').text(currentUser.displayName || currentUser.username);
-                    renderSwapScheduleGrid();
-                    renderPendingSwapRequests();
-                });
+                    // อัปเดตตารางเงียบๆ เฉพาะถ้าผู้ใช้ยังเปิดหน้าหาคู่แลกคาบอยู่
+                    if ($('#swap-classes').is(':visible')) {
+                        $('#swap-teacher-name').text(currentUser.displayName || currentUser.username);
+                        renderSwapScheduleGrid();
+                        renderPendingSwapRequests();
+                    }
+                }
             })
-            .withFailureHandler(err => {
+            .withFailureHandler(() => {
                 hideLoading();
-                Swal.fire('ข้อผิดพลาด', 'ไม่สามารถโหลดข้อมูลตารางสอนล่าสุดได้: ' + err.message, 'error');
-                if (currentUser.teacherId) renderSwapScheduleGrid();
+                if (!currentUser.teacherId) {
+                    Swal.fire('ข้อผิดพลาด', 'ไม่พบข้อมูลครูสำหรับบัญชีนี้ กรุณาติดต่อผู้ดูแลระบบ', 'error');
+                }
             })
             .getAllData(getSessionToken());
     }
