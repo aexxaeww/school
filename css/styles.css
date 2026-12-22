@@ -842,3 +842,22 @@
             color: #ffffff !important;
             box-shadow: 0 6px 14px -6px rgba(15, 76, 92, 0.5);
         }
+
+        /* High-contrast free period pill for Finder tool (both Dark & Light mode) */
+        .finder-free-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.5rem 1.1rem;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            background: rgba(16, 185, 129, 0.22);
+            color: #a7f3d0;
+            border: 1px solid rgba(52, 211, 153, 0.45);
+        }
+        .light-mode .finder-free-pill {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #6ee7b7;
+        }

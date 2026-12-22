@@ -1617,7 +1617,8 @@ function populateScheduleTeacherSelect() {
         const classroomOptions = '<option value="">-- เลือกห้องเรียน --</option>' + appData.classrooms.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
         $('#finder-student-classroom').html(classroomOptions);
 
-        const periodOptions = '<option value="">-- เลือกคาบ --</option>' + Array.from({ length: 15 }, (_, i) => i + 1).map(p => `<option value="${p}">คาบที่ ${p}</option>`).join('');
+        const maxStudentPeriods = 6;
+        const periodOptions = '<option value="">-- เลือกคาบ --</option>' + Array.from({ length: maxStudentPeriods }, (_, i) => i + 1).map(p => `<option value="${p}">คาบที่ ${p}</option>`).join('');
         $('#finder-room-period').html(periodOptions);
 
         $('#finder-student-classroom, #finder-student-day').on('change', findStudentFreePeriods);
@@ -1632,26 +1633,28 @@ function populateScheduleTeacherSelect() {
         if (!classroomId || !day) return;
 
         const taughtPeriods = new Set(
-            appData.schedules
-                .filter(s => s.classroomId === classroomId && s.day === day)
-                .map(s => s.period)
+            (appData.schedules || [])
+                .filter(s => s.classroomId === classroomId && String(s.day).toUpperCase() === String(day).toUpperCase())
+                .map(s => Number(s.period))
         );
 
+        const maxStudentPeriods = 6;
         const freePeriods = [];
-        for (let i = 1; i <= 15; i++) {
+        for (let i = 1; i <= maxStudentPeriods; i++) {
             if (!taughtPeriods.has(i)) {
                 freePeriods.push(i);
             }
         }
 
         if (freePeriods.length === 0) {
-            $resultsContainer.html('<p class="text-center text-navy-muted p-4">ไม่มีคาบว่างในวันที่เลือก</p>');
+            $resultsContainer.html('<p class="text-center text-navy-muted p-4">ไม่มีคาบว่างในวันที่เลือก (เรียนครบทั้ง 6 คาบ)</p>');
         } else {
-            const classroomName = appData.classrooms.find(c => c.id === classroomId).name;
-            let resultsHtml = `<h3 class="text-lg font-semibold text-navy-light mb-3">คาบว่างสำหรับห้อง ${classroomName} วัน${dayMap[day]}</h3>`;
+            const roomObj = (appData.classrooms || []).find(c => c.id === classroomId);
+            const classroomName = roomObj ? escapeHtml(roomObj.name) : '-';
+            let resultsHtml = `<h3 class="text-lg font-semibold text-navy-light mb-3">คาบว่างสำหรับห้อง ${classroomName} วัน${escapeHtml(dayMap[day] || day)}</h3>`;
             resultsHtml += '<div class="flex flex-wrap gap-3">';
             freePeriods.forEach(p => {
-                resultsHtml += `<span class="bg-green-500/20 text-green-300 font-semibold py-2 px-4 rounded-full">คาบที่ ${p}</span>`;
+                resultsHtml += `<span class="finder-free-pill"><i class="fa-regular fa-clock"></i>คาบที่ ${p}</span>`;
             });
             resultsHtml += '</div>';
             $resultsContainer.html(resultsHtml);
