@@ -81,6 +81,41 @@ function populateScheduleTeacherSelect() {
         if (!canEdit) scheduleEditMode = false;
         const isEditing = canEdit && scheduleEditMode;
 
+        // กรองรายวิชาและห้องเรียนใน Dropdown ตาม "ระดับชั้นที่สอน" ของครูท่านนั้น เพื่อไม่ให้ตัวเลือกยาวเกินไป
+        const teacherObj = (appData.teachers || []).find(t => t.id === teacherId) || {};
+        const userObj = (appData.users || []).find(u => u.teacherId === teacherId) || {};
+        const rawGrades = String(teacherObj.gradeLevels || userObj.gradeLevels || '').trim();
+        const teacherGrades = rawGrades ? rawGrades.split(',').map(g => g.trim()).filter(Boolean) : [];
+        const hasGradeFilter = teacherGrades.length > 0;
+
+        const getFilteredSubjectsForEntry = (currentSubjectId) => {
+            if (!hasGradeFilter) return appData.subjects || [];
+            return (appData.subjects || []).filter(s => {
+                if (s.id === currentSubjectId) return true;
+                const lv = String(s.level || '').trim();
+                if (!lv || lv === 'ทั้งหมด' || lv === 'รวม' || lv === 'กิจกรรม' || lv === 'ทุกระดับชั้น') return true;
+                return teacherGrades.some(g => lv === g || lv.includes(g));
+            });
+        };
+
+        const getFilteredClassroomsForEntry = (currentClassroomId) => {
+            if (!hasGradeFilter) return appData.classrooms || [];
+            return (appData.classrooms || []).filter(c => {
+                if (c.id === currentClassroomId) return true;
+                const cname = String(c.name || '').trim();
+                const ccode = String(c.code || '').trim();
+                return teacherGrades.some(g => cname.includes(g) || ccode.includes(g));
+            });
+        };
+
+        $('#schedule-grade-filter-hint').remove();
+        if (isEditing) {
+            const hintText = hasGradeFilter
+                ? `<i class="fa-solid fa-filter mr-1.5 text-sky-400"></i>กรองตัวเลือกวิชาและห้องเรียนตามระดับชั้นที่สอน: <strong>${escapeHtml(teacherGrades.join(', '))}</strong>`
+                : `<i class="fa-solid fa-circle-info mr-1.5 text-amber-400"></i>ยังไม่ได้ระบุ "ระดับชั้นที่สอน" จึงแสดงรายวิชาทั้งหมด (ระบุได้ที่แก้ไขข้อมูลส่วนตัว/จัดการผู้ใช้ เพื่อให้ตัวเลือกกระชับขึ้น)`;
+            $('#schedule-grid-container h3').after(`<p id="schedule-grade-filter-hint" class="text-xs text-navy-muted mb-3 px-3 py-2 rounded-xl bg-slate-500/10 border border-slate-500/20">${hintText}</p>`);
+        }
+
         $('#edit-schedule-grid-btn').toggle(canEdit && !isEditing);
         $('#save-schedule-grid-btn').toggle(isEditing);
 
@@ -112,9 +147,11 @@ function populateScheduleTeacherSelect() {
 
                 let cellInner;
                 if (isEditing) {
-                    // โหมดแก้ไข: เลือกวิชาผ่าน Dropdown โดยแสดง "รหัสวิชา" ในตัวเลือก (เลือกง่าย สั้นกว่า)
-                    let subjectOptions = '<option value="">-</option>' + appData.subjects.map(s => `<option value="${s.id}" ${entry?.subjectId === s.id ? 'selected' : ''}>${s.code}</option>`).join('');
-                    let classroomOptions = '<option value="">-</option>' + appData.classrooms.map(c => `<option value="${c.id}" ${entry?.classroomId === c.id ? 'selected' : ''}>${c.name}</option>`).join('');
+                    // โหมดแก้ไข: กรองวิชาและห้องเรียนตามระดับชั้นที่ครูสอน + แสดง "รหัสวิชา" แบบสั้น
+                    const filteredSubjects = getFilteredSubjectsForEntry(entry?.subjectId);
+                    const filteredClassrooms = getFilteredClassroomsForEntry(entry?.classroomId);
+                    let subjectOptions = '<option value="">-</option>' + filteredSubjects.map(s => `<option value="${s.id}" ${entry?.subjectId === s.id ? 'selected' : ''}>${escapeHtml(s.code)}</option>`).join('');
+                    let classroomOptions = '<option value="">-</option>' + filteredClassrooms.map(c => `<option value="${c.id}" ${entry?.classroomId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
                     cellInner = `
                         <select class="schedule-subject-select w-full text-xs text-center bg-transparent border-none outline-none appearance-none cursor-pointer ${textClass1}" data-day="${day.key}" data-period="${period}">${subjectOptions}</select>
                         <select class="schedule-classroom-select w-full text-[10px] text-center bg-transparent border-none outline-none appearance-none cursor-pointer ${textClass2}" data-day="${day.key}" data-period="${period}">${classroomOptions}</select>`;
@@ -159,8 +196,10 @@ function populateScheduleTeacherSelect() {
                 const subject = isFilled ? appData.subjects.find(s => s.id === entry.subjectId) : null;
                 const classroom = entry?.classroomId ? appData.classrooms.find(c => c.id === entry.classroomId) : null;
                 if (isEditing) {
-                    let subjectOptions = '<option value="">-- ว่าง --</option>' + appData.subjects.map(s => `<option value="${s.id}" ${entry?.subjectId === s.id ? 'selected' : ''}>${escapeHtml(s.code)} - ${escapeHtml(s.name)}</option>`).join('');
-                    let classroomOptions = '<option value="">-- ห้อง --</option>' + appData.classrooms.map(c => `<option value="${c.id}" ${entry?.classroomId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
+                    const filteredSubjects = getFilteredSubjectsForEntry(entry?.subjectId);
+                    const filteredClassrooms = getFilteredClassroomsForEntry(entry?.classroomId);
+                    let subjectOptions = '<option value="">-- ว่าง --</option>' + filteredSubjects.map(s => `<option value="${s.id}" ${entry?.subjectId === s.id ? 'selected' : ''}>${escapeHtml(s.code)} - ${escapeHtml(s.name)}</option>`).join('');
+                    let classroomOptions = '<option value="">-- ห้อง --</option>' + filteredClassrooms.map(c => `<option value="${c.id}" ${entry?.classroomId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
                     return `<div class="p-3 rounded-lg border border-navy-light bg-navy-main flex flex-col gap-2">
                         <div class="flex justify-between text-xs text-navy-muted font-semibold">
                             <span>${col.label}</span><span>${col.time}</span>

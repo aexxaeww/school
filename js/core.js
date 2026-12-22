@@ -1717,12 +1717,12 @@
             const barColor = freeCount === 0 ? '#94a3b8' : ratio >= 0.45 ? '#10b981' : ratio >= 0.25 ? '#0ea5e9' : '#f59e0b';
             const pct = Math.round(ratio * 100);
             slotsHtml += `
-                <button type="button" onclick="openFreeTeachersModal('${dayKey}', ${p})" class="free-slot-btn ${toneClass} rounded-2xl p-3.5 text-left flex flex-col justify-between gap-2.5 w-full">
-                    <div class="flex items-center justify-between w-full">
-                        <span class="text-xs font-bold uppercase tracking-wide opacity-85">คาบ ${p}</span>
-                        <span class="text-[11px] font-semibold opacity-75"><i class="fa-solid fa-hand-pointer mr-1"></i>ดูรายชื่อ</span>
+                <button type="button" onclick="openFreeTeachersModal('${dayKey}', ${p})" class="free-slot-btn ${toneClass} rounded-2xl p-3.5 text-left flex flex-col justify-between gap-2 w-full min-w-0">
+                    <div class="flex items-center justify-between gap-1 w-full">
+                        <span class="text-xs font-bold whitespace-nowrap opacity-85">คาบ ${p}</span>
+                        <span class="text-[11px] font-semibold whitespace-nowrap opacity-75"><i class="fa-solid fa-hand-pointer mr-1"></i>ดูรายชื่อ</span>
                     </div>
-                    <div class="flex items-baseline gap-1.5">
+                    <div class="flex items-baseline gap-1.5 whitespace-nowrap">
                         <span class="text-2xl font-extrabold leading-none">${freeCount}</span>
                         <span class="text-xs font-medium opacity-80">/ ${info.totalTeachers} ครูว่าง</span>
                     </div>
@@ -1745,7 +1745,7 @@
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">${dayTabs}</div>
                 </div>
-                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-${periodsCount <= 6 ? periodsCount : 4} gap-3">
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                     ${slotsHtml}
                 </div>
             </div>
@@ -2293,12 +2293,58 @@
             importBtn.hide(); exportBtn.hide();
         }
         let dataToRender = [...appData[config.dataKey]];
+        const $filterContainer = $('#search-filter-container').empty();
 
-        // Filtering logic here...
+        if (key === 'subjects') {
+            // จัดหมวดหมู่วิชาเป็นแท็บระดับชั้น แสดงทั้งหมดในระดับชั้นนั้น ไม่ตัดหน้าละ 10
+            const allSubjects = [...(appData.subjects || [])];
+            const levelOrder = new Map(STANDARD_GRADE_LEVELS.map((lv, idx) => [lv, idx]));
+            const levelCounts = {};
+            allSubjects.forEach(s => {
+                const lv = String(s.level || '').trim() || 'ไม่ระบุระดับชั้น';
+                levelCounts[lv] = (levelCounts[lv] || 0) + 1;
+            });
+            const uniqueLevels = Object.keys(levelCounts).sort((a, b) => {
+                const ia = levelOrder.has(a) ? levelOrder.get(a) : 999;
+                const ib = levelOrder.has(b) ? levelOrder.get(b) : 999;
+                return ia !== ib ? ia - ib : a.localeCompare(b, 'th');
+            });
+
+            if (state.filterLevel && state.filterLevel !== 'ALL' && !levelCounts[state.filterLevel]) {
+                state.filterLevel = '';
+            }
+            const activeLevel = state.filterLevel || (uniqueLevels.length > 0 ? uniqueLevels[0] : 'ALL');
+            state.filterLevel = activeLevel;
+
+            const tabButtons = [
+                `<button type="button" data-level="ALL" class="subject-level-tab day-tab-pill px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-slate-500/25 ${activeLevel === 'ALL' ? 'is-active' : 'text-navy-muted hover:text-navy-light'}">ทั้งหมด <span class="opacity-75">(${allSubjects.length})</span></button>`
+            ].concat(uniqueLevels.map(lv => `
+                <button type="button" data-level="${escapeHtml(lv)}" class="subject-level-tab day-tab-pill px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-slate-500/25 ${activeLevel === lv ? 'is-active' : 'text-navy-muted hover:text-navy-light'}">${escapeHtml(lv)} <span class="opacity-75">(${levelCounts[lv]})</span></button>
+            `)).join('');
+
+            $filterContainer.html(`
+                <div class="flex flex-wrap items-center gap-2 pb-1">
+                    ${tabButtons}
+                </div>
+            `);
+            $filterContainer.find('.subject-level-tab').on('click', function () {
+                state.filterLevel = $(this).attr('data-level');
+                state.currentPage = 1;
+                renderListManagement('subjects');
+            });
+
+            if (activeLevel !== 'ALL') {
+                dataToRender = allSubjects.filter(s => (String(s.level || '').trim() || 'ไม่ระบุระดับชั้น') === activeLevel);
+            } else {
+                dataToRender = allSubjects;
+            }
+        }
+
         const totalItems = dataToRender.length;
-        const totalPages = Math.ceil(totalItems / perPage);
-        const startIndex = (state.currentPage - 1) * perPage;
-        dataToRender = dataToRender.slice(startIndex, startIndex + perPage);
+        const effectivePerPage = (key === 'subjects') ? Math.max(totalItems, 1) : perPage;
+        const totalPages = Math.ceil(totalItems / effectivePerPage);
+        const startIndex = (state.currentPage - 1) * effectivePerPage;
+        dataToRender = dataToRender.slice(startIndex, startIndex + effectivePerPage);
 
         const $head = $('#list-table-head').empty();
         let headRow = '<tr>';
@@ -2320,7 +2366,11 @@
         if (key === 'users') {
             enableUserDragReorder($body);
         }
-        renderPagination(key, totalPages, state.currentPage, $('#pagination-container'));
+        if (key === 'subjects') {
+            $('#pagination-container').empty().hide();
+        } else {
+            renderPagination(key, totalPages, state.currentPage, $('#pagination-container'));
+        }
     }
 
     function enableUserDragReorder($tbody) {
