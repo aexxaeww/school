@@ -1596,6 +1596,7 @@ function handleGitHubPagesApi_(body) {
     sendSubstitutionLineAlert: sendSubstitutionLineAlert,
     updateMyProfile: updateMyProfile,
     reorderUsers: reorderUsers,
+    syncTeachersSheet: syncTeachersSheet,
     getLeaveById: getLeaveById,
     updateLeaveDetails: updateLeaveDetails
   };
@@ -2483,6 +2484,36 @@ function getPublicConfig() {
   }
 }
 
+function normalizeAndOrderTeachersForUsers_(users, rawTeachers) {
+  if (!Array.isArray(users) || users.length === 0) return rawTeachers || [];
+  const tById = {};
+  const tByName = {};
+  (rawTeachers || []).forEach(t => {
+    if (t.id) tById[String(t.id).trim()] = t;
+    const norm = String(t.name || '').trim().toLowerCase();
+    if (norm && !tByName[norm]) tByName[norm] = t;
+  });
+
+  const usedIds = {};
+  const ordered = [];
+  users.forEach(u => {
+    let matched = null;
+    if (u.teacherId && tById[String(u.teacherId).trim()]) {
+      matched = tById[String(u.teacherId).trim()];
+    } else {
+      const normName = String(u.displayName || '').trim().toLowerCase();
+      if (normName && tByName[normName] && !usedIds[String(tByName[normName].id).trim()]) {
+        matched = tByName[normName];
+      }
+    }
+    if (matched && !usedIds[String(matched.id).trim()]) {
+      usedIds[String(matched.id).trim()] = true;
+      ordered.push(matched);
+    }
+  });
+  return ordered;
+}
+
 function buildAllAppData_(ss, role) {
   const appData = {};
   for (const key in SHEET_CONFIG) {
@@ -2498,6 +2529,10 @@ function buildAllAppData_(ss, role) {
       rows = rows.map(sanitizeUser_);
     }
     appData[key] = rows;
+  }
+  // ให้ appData.teachers ตรงกับบัญชีผู้ใช้ที่ยังใช้งานจริง และเรียงลำดับตามชีต Users เสมอ (แก้บั๊กรายชื่อครูค้าง/ซ้ำและลำดับ Dropdown ไม่ตรง)
+  if (Array.isArray(appData.users) && appData.users.length > 0) {
+    appData.teachers = normalizeAndOrderTeachersForUsers_(appData.users, appData.teachers || []);
   }
   return appData;
 }
@@ -2603,6 +2638,9 @@ function deleteItemInternal_(key, id) {
       for (let i = data.length - 1; i >= 1; i--) {
         if (data[i][idColumnIndex] == id) {
           sheet.deleteRow(i + 1);
+          if (key === 'users') {
+            syncAndCleanTeachers_(ss);
+          }
           invalidateSheetCache_([key, 'teachers']);
           return { status: 'success', message: 'ลบข้อมูลสำเร็จ', deletedId: id };
         }
@@ -4404,27 +4442,8 @@ function reorderUsers(orderedIds, token) {
       const rows = reordered.map(u => objectToSheetRow(u, headers));
       sheet.getRange(2, 1, rows.length, headers.length).setValues(rows);
 
-      // จัดเรียงชีต Teachers ให้ตรงตามลำดับ Users ด้วย เพื่อให้ Dropdown ในหน้าตารางสอน/จัดสอนแทนเรียงตรงกันทั้งหมด
-      const teacherConfig = SHEET_CONFIG.teachers;
-      const teacherSheet = getSheet(ss, teacherConfig.name);
-      const tHeaders = teacherConfig.headers;
-      const teachers = sheetDataToObjectArray(teacherSheet, tHeaders);
-      if (teachers.length > 0) {
-        const tMap = {};
-        teachers.forEach(t => { tMap[t.id] = t; });
-        const reorderedTeachers = [];
-        reordered.forEach(u => {
-          if (u.teacherId && tMap[u.teacherId]) {
-            reorderedTeachers.push(tMap[u.teacherId]);
-            delete tMap[u.teacherId];
-          }
-        });
-        teachers.forEach(t => {
-          if (tMap[t.id]) reorderedTeachers.push(t);
-        });
-        const tRows = reorderedTeachers.map(t => objectToSheetRow(t, tHeaders));
-        teacherSheet.getRange(2, 1, tRows.length, tHeaders.length).setValues(tRows);
-      }
+      // ซิงค์ ล้างแถวครูค้าง/ซ้ำ และจัดเรียงชีต Teachers ให้ตรงตามลำดับ Users 1:1
+      syncAndCleanTeachers_(ss);
 
       invalidateSheetCache_(['users', 'teachers']);
       return { status: 'success', message: 'บันทึกลำดับผู้ใช้และรายชื่อครูใน Dropdown เรียบร้อยแล้ว' };
@@ -4432,5 +4451,180 @@ function reorderUsers(orderedIds, token) {
   } catch (e) {
     Logger.log('reorderUsers error: ' + e.toString());
     return { status: 'error', message: 'เกิดข้อผิดพลาดในการเรียงลำดับ: ' + e.message };
+  }
+}
+
+function replaceTeacherIdReferences_(ss, idRemap) {
+  const keys = Object.keys(idRemap);
+  if (keys.length === 0) return 0;
+  let updatedCells = 0;
+
+  const refSpecs = [
+    { key: 'schedules', cols: ['teacherId'] },
+    { key: 'leaves', cols: ['teacherId'] },
+    { key: 'substitutions', cols: ['absentTeacherId', 'substituteTeacherId'] },
+    { key: 'classrooms', cols: ['homeroomTeacherId'] },
+    { key: 'swapRequests', cols: ['requesterTeacherId', 'targetTeacherId'] },
+    { key: 'lineBindings', cols: ['teacherId'] }
+  ];
+
+  refSpecs.forEach(spec => {
+    const cfg = SHEET_CONFIG[spec.key];
+    if (!cfg) return;
+    const sheet = getSheet(ss, cfg.name);
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) return;
+    const values = sheet.getRange(2, 1, lastRow - 1, cfg.headers.length).getValues();
+    const colIndexes = spec.cols.map(c => cfg.headers.indexOf(c)).filter(idx => idx !== -1);
+    let dirty = false;
+
+    for (let r = 0; r < values.length; r++) {
+      for (let c = 0; c < colIndexes.length; c++) {
+        const idx = colIndexes[c];
+        const cur = String(values[r][idx] || '').trim();
+        if (cur && idRemap[cur]) {
+          values[r][idx] = idRemap[cur];
+          dirty = true;
+          updatedCells++;
+        }
+      }
+    }
+    if (dirty) {
+      sheet.getRange(2, 1, values.length, cfg.headers.length).setValues(values);
+    }
+  });
+
+  return updatedCells;
+}
+
+function syncAndCleanTeachers_(ss) {
+  const userConfig = SHEET_CONFIG.users;
+  const teacherConfig = SHEET_CONFIG.teachers;
+  const userSheet = getSheet(ss, userConfig.name);
+  const teacherSheet = getSheet(ss, teacherConfig.name);
+  ensureHeaders(userSheet, userConfig.headers);
+  ensureHeaders(teacherSheet, teacherConfig.headers);
+
+  const users = sheetDataToObjectArray(userSheet, userConfig.headers);
+  const teachers = sheetDataToObjectArray(teacherSheet, teacherConfig.headers);
+  const beforeCount = teachers.length;
+
+  const tById = {};
+  teachers.forEach(t => {
+    if (t.id) tById[String(t.id).trim()] = t;
+  });
+
+  const canonicalTeachers = [];
+  const canonicalByName = {};
+  const usedTeacherIds = {};
+  let usersUpdated = false;
+
+  users.forEach(u => {
+    let matched = null;
+    const uidTid = String(u.teacherId || '').trim();
+    const normDisplay = String(u.displayName || '').trim().toLowerCase();
+    const normUser = String(u.username || '').trim().toLowerCase();
+
+    if (uidTid && tById[uidTid] && !usedTeacherIds[uidTid]) {
+      matched = Object.assign({}, tById[uidTid]);
+    } else {
+      const byNameOrCode = teachers.find(t => {
+        const tid = String(t.id || '').trim();
+        if (!tid || usedTeacherIds[tid]) return false;
+        const tn = String(t.name || '').trim().toLowerCase();
+        const tc = String(t.code || '').trim().toLowerCase();
+        return (normDisplay && tn === normDisplay) || (normUser && tc === normUser);
+      });
+      if (byNameOrCode) {
+        matched = Object.assign({}, byNameOrCode);
+      } else {
+        matched = {
+          id: uidTid || generateUniqueId('T'),
+          code: u.username || '',
+          name: u.displayName || u.username || '',
+          primaryLearningAreaId: '',
+          gradeLevels: u.gradeLevels || '',
+          shopDutyDays: u.shopDutyDays || ''
+        };
+      }
+    }
+
+    if (u.displayName && matched.name !== u.displayName) matched.name = u.displayName;
+    if (u.username && !matched.code) matched.code = u.username;
+    if (String(u.teacherId || '').trim() !== String(matched.id).trim()) {
+      u.teacherId = matched.id;
+      usersUpdated = true;
+    }
+
+    usedTeacherIds[String(matched.id).trim()] = true;
+    canonicalTeachers.push(matched);
+    const cNorm = String(matched.name || '').trim().toLowerCase();
+    if (cNorm && !canonicalByName[cNorm]) canonicalByName[cNorm] = matched.id;
+  });
+
+  // หาแถวครูที่ซ้ำชื่อกับครูที่ใช้งานอยู่ เพื่อย้าย reference ตารางสอน/การลา/สอนแทนให้ไม่สูญหายก่อนลบแถวค้าง
+  const idRemap = {};
+  teachers.forEach(t => {
+    const tid = String(t.id || '').trim();
+    if (!tid || usedTeacherIds[tid]) return;
+    const norm = String(t.name || '').trim().toLowerCase();
+    if (norm && canonicalByName[norm]) {
+      idRemap[tid] = canonicalByName[norm];
+    }
+  });
+
+  const remappedRefs = replaceTeacherIdReferences_(ss, idRemap);
+
+  // อัปเดต Users หากมีการเติม teacherId ที่หายไป
+  if (usersUpdated && users.length > 0) {
+    const uRows = users.map(u => objectToSheetRow(u, userConfig.headers));
+    userSheet.getRange(2, 1, uRows.length, userConfig.headers.length).setValues(uRows);
+  }
+
+  // เขียนชีต Teachers ใหม่ให้ตรงตามลำดับ Users และลบแถวค้างด้านล่างทั้งหมด
+  const existingLastRow = teacherSheet.getLastRow();
+  if (existingLastRow >= 2) {
+    teacherSheet.getRange(2, 1, existingLastRow - 1, teacherConfig.headers.length).clearContent();
+  }
+  if (canonicalTeachers.length > 0) {
+    const tRows = canonicalTeachers.map(t => objectToSheetRow(t, teacherConfig.headers));
+    teacherSheet.getRange(2, 1, tRows.length, teacherConfig.headers.length).setValues(tRows);
+  }
+  // ลบแถวว่างส่วนเกินออกจากชีต Teachers เพื่อไม่ให้ getLastRow() ค้าง
+  const targetLastRow = canonicalTeachers.length + 1;
+  const maxNow = teacherSheet.getLastRow();
+  if (maxNow > targetLastRow) {
+    teacherSheet.deleteRows(targetLastRow + 1, maxNow - targetLastRow);
+  }
+
+  invalidateSheetCache_(['users', 'teachers', 'schedules', 'leaves', 'substitutions', 'classrooms', 'swapRequests', 'lineBindings']);
+
+  return {
+    beforeCount: beforeCount,
+    afterCount: canonicalTeachers.length,
+    removedOrphans: Math.max(0, beforeCount - canonicalTeachers.length),
+    remappedRefs: remappedRefs,
+    teachers: canonicalTeachers
+  };
+}
+
+function syncTeachersSheet(token) {
+  const auth = requireAuth_(token, ['admin', 'personnel_head', 'academic_head']);
+  if (!auth.ok) return auth.response;
+  try {
+    return withScriptLock_(() => {
+      const ss = getSpreadsheet_();
+      const summary = syncAndCleanTeachers_(ss);
+      const appData = buildAllAppData_(ss, auth.session.role);
+      return {
+        status: 'success',
+        message: `ซิงค์ข้อมูลครูสำเร็จ: ครูที่ใช้งาน ${summary.afterCount} คน (ลบข้อมูลค้าง/ซ้ำ ${summary.removedOrphans} แถว, โอนย้ายข้อมูลอ้างอิง ${summary.remappedRefs} รายการ)`,
+        summary: summary,
+        appData: appData
+      };
+    });
+  } catch (e) {
+    Logger.log('syncTeachersSheet error: ' + e.toString());
+    return { status: 'error', message: 'ไม่สามารถซิงค์ข้อมูลครูได้: ' + e.message };
   }
 }

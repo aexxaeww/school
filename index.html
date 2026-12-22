@@ -975,6 +975,18 @@
                     <div class="bg-navy-card p-6 rounded-xl shadow-lg">
                         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                             <h3 class="text-lg font-bold text-navy-light">
+                                <i class="fa-solid fa-database text-amber-400 mr-2"></i>บำรุงรักษาฐานข้อมูลครู (Google Sheet)
+                            </h3>
+                            <button type="button" id="btn-sync-teachers-sheet" class="btn bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-sm">
+                                <i class="fa-solid fa-broom mr-1.5"></i>ซิงค์และล้างรายชื่อครูค้าง/ซ้ำ
+                            </button>
+                        </div>
+                        <p class="text-xs text-navy-muted">ตรวจสอบชีต <code class="px-1.5 py-0.5 rounded bg-slate-500/15">Teachers</code> ให้ตรงกับบัญชีในหน้า <strong>จัดการผู้ใช้</strong> โอนย้ายตารางสอน/การลาที่ซ้ำซ้อนโดยไม่ทำข้อมูลหาย ลบแถวครูค้างที่ถูกลบไปแล้ว และเรียงลำดับให้ตรงกันทุก Dropdown</p>
+                    </div>
+
+                    <div class="bg-navy-card p-6 rounded-xl shadow-lg">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                            <h3 class="text-lg font-bold text-navy-light">
                                 <i class="fa-solid fa-user-check text-emerald-400 mr-2"></i>ครูที่ผูกบัญชี LINE OA ส่วนตัวแล้ว (<span id="line-bindings-count">0</span> คน)
                             </h3>
                             <button type="button" id="btn-refresh-line-bindings" class="btn btn-secondary text-sm">

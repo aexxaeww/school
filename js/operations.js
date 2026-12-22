@@ -1,21 +1,14 @@
 function getUniqueTeachersPreferringScheduled() {
-        const scheduleCounts = {};
-        (appData.schedules || []).forEach(s => {
-            const tid = String(s.teacherId || '').trim();
-            if (tid) scheduleCounts[tid] = (scheduleCounts[tid] || 0) + 1;
-        });
-        const byName = new Map();
+        // คงลำดับตาม appData.teachers (ซึ่งเรียงตรงตามลำดับในหน้าจัดการผู้ใช้แล้ว) และตัดชื่อซ้ำออก
+        const seenNames = new Set();
+        const result = [];
         (appData.teachers || []).forEach(t => {
-            const normName = String(t.name || '').trim();
-            if (!normName) return;
-            const prev = byName.get(normName);
-            const curScore = scheduleCounts[String(t.id || '').trim()] || 0;
-            const prevScore = prev ? (scheduleCounts[String(prev.id || '').trim()] || 0) : -1;
-            if (!prev || curScore > prevScore) {
-                byName.set(normName, t);
-            }
+            const normName = String(t.name || '').trim().toLowerCase();
+            if (!normName || seenNames.has(normName)) return;
+            seenNames.add(normName);
+            result.push(t);
         });
-        return Array.from(byName.values());
+        return result;
     }
 
 function populateScheduleTeacherSelect() {
@@ -46,7 +39,7 @@ function populateScheduleTeacherSelect() {
             $selectorDiv.show();
             $displayDiv.hide();
             $select.append('<option value="">-- เลือกครูเพื่อแสดงตารางสอน --</option>');
-            uniqueTeachers.forEach(t => $select.append(`<option value="${t.id}">${t.name}</option>`));
+            uniqueTeachers.forEach(t => $select.append(`<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`));
             $select.prop('disabled', false).select2({ width: '100%' });
             $('#schedule-grid-container').addClass('hidden');
         }
@@ -676,7 +669,7 @@ function populateScheduleTeacherSelect() {
             $teacherSelect.select2('destroy');
         }
         $teacherSelect.empty().append('<option value="">-- เลือกครู --</option>');
-        getUniqueTeachersPreferringScheduled().forEach(t => $teacherSelect.append(`<option value="${t.id}">${t.name}</option>`));
+        getUniqueTeachersPreferringScheduled().forEach(t => $teacherSelect.append(`<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`));
         $teacherSelect.select2({ width: '100%' });
         $('#absence-date').val(new Date().toISOString().split('T')[0]);
         $('#assignment-schedule-section').addClass('hidden');
@@ -912,8 +905,8 @@ function populateScheduleTeacherSelect() {
         $('#sub-history-filter-date').val(state.filterDate);
         const absentSelect = $('#sub-history-filter-absent').html('<option value="">ครูที่ขาดทั้งหมด</option>');
         const subSelect = $('#sub-history-filter-sub').html('<option value="">ครูสอนแทนทั้งหมด</option>');
-        appData.teachers.forEach(t => {
-            const option = `<option value="${t.id}">${t.name}</option>`;
+        (appData.teachers || []).forEach(t => {
+            const option = `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`;
             absentSelect.append(option);
             subSelect.append(option);
         });

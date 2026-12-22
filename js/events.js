@@ -503,6 +503,32 @@ $(document).ready(function () {
 
     $('#btn-refresh-line-bindings').on('click', loadLineAdminSettings);
 
+    $('#btn-sync-teachers-sheet').on('click', function () {
+        Swal.fire({
+            title: 'ซิงค์และล้างรายชื่อครูค้าง/ซ้ำ?',
+            text: 'ระบบจะปรับชีต Teachers ใน Google Sheet ให้ตรงกับบัญชีในหน้าจัดการผู้ใช้ เรียงลำดับใหม่ และโอนย้ายตารางสอน/การลาที่ซ้ำซ้อนโดยไม่ทำข้อมูลหาย',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'ดำเนินการเลย',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#0f4c5c'
+        }).then((result) => {
+            if (!result.isConfirmed) return;
+            showLoading('กำลังซิงค์และทำความสะอาดชีต Teachers...');
+            google.script.run
+                .withSuccessHandler(response => {
+                    handleBackendResponse(response, (res) => {
+                        if (res.appData) {
+                            applyLoadedAppData(res.appData);
+                        }
+                        Swal.fire('ซิงค์ข้อมูลสำเร็จ', res.message || 'ปรับปรุงฐานข้อมูลครูเรียบร้อยแล้ว', 'success');
+                    });
+                })
+                .withFailureHandler(handleBackendFailure)
+                .syncTeachersSheet(getSessionToken());
+        });
+    });
+
     $(document).on('click', '.btn-unbind-line', function () {
         const bindingId = $(this).data('id');
         const name = $(this).data('name');

@@ -241,8 +241,41 @@
         }
     }
 
+    function syncTeachersOrderFromUsers() {
+        if (!Array.isArray(appData.users) || appData.users.length === 0) return;
+        const rawTeachers = appData.teachers || [];
+        const tById = {};
+        const tByName = {};
+        rawTeachers.forEach(t => {
+            if (t.id) tById[String(t.id).trim()] = t;
+            const norm = String(t.name || '').trim().toLowerCase();
+            if (norm && !tByName[norm]) tByName[norm] = t;
+        });
+
+        const used = new Set();
+        const ordered = [];
+        appData.users.forEach(u => {
+            let matched = null;
+            const tid = String(u.teacherId || '').trim();
+            if (tid && tById[tid] && !used.has(tid)) {
+                matched = tById[tid];
+            } else {
+                const normName = String(u.displayName || '').trim().toLowerCase();
+                if (normName && tByName[normName] && !used.has(String(tByName[normName].id).trim())) {
+                    matched = tByName[normName];
+                }
+            }
+            if (matched) {
+                used.add(String(matched.id).trim());
+                ordered.push(matched);
+            }
+        });
+        appData.teachers = ordered;
+    }
+
     function applyLoadedAppData(data) {
         appData = data || {};
+        syncTeachersOrderFromUsers();
         window._lastSwapSyncAt = Date.now();
 
         const logoSetting = (appData.settings || []).find(s => s.key === 'schoolLogo');
@@ -849,13 +882,13 @@
         const $teacherSelect = $('#leave-history-teacher-select');
         const $btnSearch = $('#btn-search-leave-history');
 
-        // เติมรายชื่อครู/บุคลากรใน Dropdown (ครั้งเดียว)
-        if ($teacherSelect.children().length === 0) {
-            $teacherSelect.append('<option value="">-- เลือกครู/บุคลากร --</option>');
-            appData.teachers.forEach(t => {
-                $teacherSelect.append(`<option value="${t.id}">${t.name}</option>`);
-            });
-        }
+        // รีเฟรชรายชื่อครู/บุคลากรใน Dropdown ทุกครั้งให้ตรงตามลำดับล่าสุดในหน้าจัดการผู้ใช้
+        const prevVal = $teacherSelect.val() || '';
+        $teacherSelect.empty().append('<option value="">-- เลือกครู/บุคลากร --</option>');
+        (appData.teachers || []).forEach(t => {
+            $teacherSelect.append(`<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`);
+        });
+        if (prevVal) $teacherSelect.val(prevVal);
 
         $btnSearch.off('click').on('click', generateLeaveHistoryReport);
     }
@@ -1543,7 +1576,7 @@
             const p = parseInt(s.period, 10);
             if (!isNaN(p) && p > maxPeriod && p <= 12) maxPeriod = p;
         });
-        return maxPeriod || 8;
+        return maxPeriod || 7;
     }
 
     function getTodayWeekdayKey() {
@@ -1637,7 +1670,7 @@
         };
 
         Swal.fire({
-            title: `<div class="text-left"><div class="text-xs font-semibold text-orange-500 uppercase tracking-wider mb-0.5">ตรวจสอบครูว่าง</div><div class="text-lg font-bold">วัน${escapeHtml(dayLabel)} • คาบที่ ${period}</div></div>`,
+            title: `<div class="text-left"><div class="text-xs font-semibold text-amber-500 uppercase tracking-wider mb-0.5">ตรวจสอบครูว่าง</div><div class="text-lg font-bold">วัน${escapeHtml(dayLabel)} • คาบที่ ${period}</div></div>`,
             width: '560px',
             html: `
                 <div class="space-y-3 mt-1 text-left">
@@ -2404,26 +2437,22 @@
             });
             appData.users = reordered;
 
-            // อัปเดตลำดับ appData.teachers ให้ตรงกันทันที เพื่อให้ Dropdown ทุกหน้าเรียงตามนี้โดยไม่ต้องรีเฟรช
-            const tMap = {};
-            (appData.teachers || []).forEach(t => { tMap[t.id] = t; });
-            const reorderedTeachers = [];
-            reordered.forEach(u => {
-                if (u.teacherId && tMap[u.teacherId]) {
-                    reorderedTeachers.push(tMap[u.teacherId]);
-                    delete tMap[u.teacherId];
-                }
-            });
-            (appData.teachers || []).forEach(t => {
-                if (tMap[t.id]) reorderedTeachers.push(t);
-            });
-            appData.teachers = reorderedTeachers;
+            // อัปเดตลำดับ appData.teachers ให้ตรงกับ appData.users ทันที เพื่อให้ Dropdown ทุกหน้าเรียงตรงกัน
+            syncTeachersOrderFromUsers();
 
             google.script.run
                 .withSuccessHandler(res => {
-                    if (res && res.status === 'success') {
-                        Swal.fire({ toast: true, backdrop: false, position: 'top-end', icon: 'success', title: 'บันทึกลำดับผู้ใช้แล้ว', showConfirmButton: false, timer: 1400 });
+                    if (typeof res === 'string') {
+                        try { res = JSON.parse(res); } catch (e) {}
                     }
+                    if (res && res.status === 'success') {
+                        Swal.fire({ toast: true, backdrop: false, position: 'top-end', icon: 'success', title: 'บันทึกลำดับผู้ใช้และรายชื่อครูแล้ว', showConfirmButton: false, timer: 1600 });
+                    } else {
+                        Swal.fire({ toast: true, backdrop: false, position: 'top-end', icon: 'error', title: (res && res.message) || 'ไม่สามารถบันทึกลำดับได้', showConfirmButton: false, timer: 2500 });
+                    }
+                })
+                .withFailureHandler(err => {
+                    Swal.fire({ toast: true, backdrop: false, position: 'top-end', icon: 'error', title: 'เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ: ' + (err && err.message ? err.message : ''), showConfirmButton: false, timer: 2500 });
                 })
                 .reorderUsers(orderedIds, getSessionToken());
         });
