@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ระบบค้นหาตารางสอนและจัดครูสอนแทน</title>
+    <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
@@ -28,7 +29,7 @@
 <body class="flex flex-col h-screen overflow-hidden">
     <!-- Branded Fullscreen Loader (Logo / Welcome Avatar + Progress Bar) -->
     <div id="app-loader" class="app-loader is-hidden" role="status" aria-live="polite">
-        <img id="app-loader-logo" src="assets/icon-192.png" alt="Logo" class="app-loader-logo">
+        <img id="app-loader-logo" src="assets/logo.svg" alt="Logo" class="app-loader-logo">
         <div id="app-loader-welcome-visual" class="app-loader-welcome-visual hidden">
             <div id="app-loader-check-emblem" class="app-loader-check-emblem">
                 <i class="fa-solid fa-check"></i>
@@ -70,7 +71,7 @@
             <!-- Right Panel: Gradient Liquid Glass Login Form -->
             <div class="login-form-panel md:col-span-6 p-7 sm:p-9 flex flex-col justify-center text-center">
                 <div class="mb-6">
-                    <img id="login-icon-default" src="assets/icon-192.png" alt="App Icon" class="mx-auto h-16 w-16 rounded-2xl shadow-lg mb-3 object-cover ring-2 ring-white/30">
+                    <img id="login-icon-default" src="assets/logo.svg" alt="App Icon" class="mx-auto h-16 w-16 rounded-2xl shadow-lg mb-3 object-cover ring-2 ring-white/30">
                     <img id="login-logo-img" src="" alt="School Logo" class="hidden mx-auto h-20 mb-3 object-contain rounded-2xl bg-white/95 p-1.5 shadow-lg">
                     <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">ระบบจัดครูสอนแทน</h2>
                     <p class="text-sm text-sky-100/85 mt-1">ยินดีต้อนรับ กรุณาเข้าสู่ระบบเพื่อใช้งาน</p>
@@ -120,7 +121,7 @@
                 <button id="menu-toggle" aria-label="เปิด/ปิดเมนู" class="md:hidden p-2 rounded-lg hover:bg-navy-main flex-shrink-0">
                     <i class="fa-solid fa-bars text-lg"></i>
                 </button>
-                <img src="assets/icon-192.png" alt="Logo" class="h-9 w-9 rounded-xl shadow-sm hidden sm:block flex-shrink-0">
+                <img src="assets/logo.svg" alt="Logo" class="h-9 w-9 rounded-xl shadow-sm hidden sm:block flex-shrink-0">
                 <div class="min-w-0">
                     <h1 class="text-lg md:text-xl font-bold text-navy-accent truncate leading-tight">ระบบจัดครูสอนแทน</h1>
                     <p class="text-[11px] text-navy-muted hidden sm:block leading-tight">Smart Substitution & Schedule System</p>
@@ -336,6 +337,9 @@
                             </div>
                         </div>
                         <input type="file" id="schedule-csv-import-input" class="hidden" accept=".csv">
+
+                        <!-- Interactive Free-Teacher Quick Finder inside Schedules -->
+                        <div id="schedules-free-finder-slot" class="mb-5"></div>
 
                         <div class="mb-4 mt-4 border-t border-navy-light pt-4">
                             <div id="schedule-teacher-selector-div">

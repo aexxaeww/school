@@ -651,3 +651,154 @@
             from { opacity: 0; transform: translateY(6px); }
             to { opacity: 1; transform: translateY(0); }
         }
+
+        /* --- High-Contrast Bento Dashboard & Gradients --- */
+        .bento-hero-dark {
+            position: relative;
+            overflow: hidden;
+            border-radius: 1.75rem;
+            background:
+                repeating-linear-gradient(
+                    -45deg,
+                    rgba(255, 255, 255, 0.03) 0px,
+                    rgba(255, 255, 255, 0.03) 2px,
+                    transparent 2px,
+                    transparent 10px
+                ),
+                linear-gradient(135deg, #0b1623 0%, #0f3a4d 58%, #102a43 100%);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 18px 40px -14px rgba(2, 16, 28, 0.55);
+        }
+
+        .bento-card-orange {
+            position: relative;
+            overflow: hidden;
+            border-radius: 1.5rem;
+            background: linear-gradient(135deg, #fb923c 0%, #f97316 48%, #ea580c 100%);
+            color: #0b1623;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            box-shadow: 0 14px 30px -10px rgba(234, 88, 12, 0.45);
+        }
+
+        .bento-card-navy {
+            position: relative;
+            overflow: hidden;
+            border-radius: 1.5rem;
+            background: linear-gradient(145deg, #1e293b 0%, #0f2942 100%);
+            color: #ffffff;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            box-shadow: 0 12px 28px -12px rgba(2, 16, 28, 0.45);
+        }
+
+        .bento-card-surface {
+            border-radius: 1.5rem;
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.4);
+        }
+
+        .light-mode .bento-card-surface {
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            box-shadow: 0 12px 30px -14px rgba(15, 23, 42, 0.14);
+        }
+
+        .bento-card-sand {
+            border-radius: 1.5rem;
+            background: linear-gradient(135deg, #f3e2c7 0%, #e5c59e 100%);
+            color: #1f2937;
+            border: 1px solid rgba(120, 80, 30, 0.14);
+        }
+
+        .bento-pill-orange {
+            background: linear-gradient(90deg, #fb923c 0%, #ea580c 100%);
+            color: #0b1623;
+            font-weight: 700;
+            border-radius: 999px;
+        }
+
+        .bento-pill-light {
+            background: rgba(255, 255, 255, 0.96);
+            color: #0b1623;
+            font-weight: 700;
+            border-radius: 999px;
+        }
+
+        .bento-progress-track {
+            width: 100%;
+            height: 7px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.24);
+            overflow: hidden;
+        }
+
+        .bento-progress-track-dark {
+            background: rgba(11, 22, 35, 0.22);
+        }
+
+        .bento-progress-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* --- Interactive Free-Teacher Timetable Slots --- */
+        .free-slot-btn {
+            transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+        }
+
+        .free-slot-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px -8px rgba(15, 76, 92, 0.35);
+        }
+
+        .free-slot-high {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(5, 150, 105, 0.28));
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            color: #d1fae5;
+        }
+        .light-mode .free-slot-high {
+            background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+            border: 1px solid #6ee7b7;
+            color: #065f46;
+        }
+
+        .free-slot-mid {
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.18), rgba(15, 76, 92, 0.34));
+            border: 1px solid rgba(56, 189, 248, 0.42);
+            color: #e0f2fe;
+        }
+        .light-mode .free-slot-mid {
+            background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+            border: 1px solid #7dd3fc;
+            color: #0c4a6e;
+        }
+
+        .free-slot-low {
+            background: linear-gradient(135deg, rgba(249, 115, 22, 0.22), rgba(234, 88, 12, 0.34));
+            border: 1px solid rgba(251, 146, 60, 0.55);
+            color: #ffedd5;
+        }
+        .light-mode .free-slot-low {
+            background: linear-gradient(135deg, #fff7ed, #ffedd5);
+            border: 1px solid #fdba74;
+            color: #9a3412;
+        }
+
+        .free-slot-none {
+            background: rgba(148, 163, 184, 0.1);
+            border: 1px dashed rgba(148, 163, 184, 0.35);
+            color: var(--text-secondary);
+        }
+
+        .day-tab-pill {
+            transition: all 0.18s ease;
+        }
+        .day-tab-pill.is-active {
+            background: linear-gradient(135deg, #0b1623 0%, #0f4c5c 100%);
+            color: #ffffff !important;
+            box-shadow: 0 6px 14px -6px rgba(15, 76, 92, 0.5);
+        }

@@ -612,7 +612,10 @@
     function updateUIForSection(sectionId) {
         applyRolePermissions();
         if (sectionId === 'dashboard') updateDashboard();
-        if (sectionId === 'schedules') populateScheduleTeacherSelect();
+        if (sectionId === 'schedules') {
+            populateScheduleTeacherSelect();
+            renderFreeTeacherExplorer('#schedules-free-finder-slot');
+        }
         if (sectionId === 'substitutions') populateSubstitutionForm();
         if (sectionId === 'all-substitutions') renderAllSubstitutions();
         if (sectionId === 'reports') generateReports();
@@ -1530,316 +1533,616 @@
         });
     }
 
+    // --- INTERACTIVE FREE-TEACHER TIMETABLE EXPLORER ---
+
+    function getPeriodsCount() {
+        const setting = (appData.settings || []).find(s => s.key === 'periodsPerDay');
+        const configured = setting ? parseInt(setting.value, 10) : 0;
+        let maxPeriod = configured >= 4 && configured <= 12 ? configured : 0;
+        (appData.schedules || []).forEach(s => {
+            const p = parseInt(s.period, 10);
+            if (!isNaN(p) && p > maxPeriod && p <= 12) maxPeriod = p;
+        });
+        return maxPeriod || 8;
+    }
+
+    function getTodayWeekdayKey() {
+        const d = new Date().getDay();
+        const map = { 1: 'MON', 2: 'TUE', 3: 'WED', 4: 'THU', 5: 'FRI' };
+        return map[d] || 'MON';
+    }
+
+    function getFreeTeachersForSlot(dayKey, period) {
+        const allTeachers = appData.teachers || [];
+        const todayStr = new Date().toISOString().split('T')[0];
+        const isToday = (dayKey === ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][new Date().getDay()]);
+
+        const busyTeacherIds = new Set();
+        (appData.schedules || []).forEach(s => {
+            if (String(s.day).toUpperCase() === String(dayKey).toUpperCase() && Number(s.period) === Number(period)) {
+                busyTeacherIds.add(String(s.teacherId));
+            }
+        });
+
+        const leaveTeacherIds = new Set();
+        const subBusyIds = new Set();
+        if (isToday) {
+            (appData.leaves || []).forEach(l => {
+                if (l.leaveDate === todayStr && l.status !== 'rejected') {
+                    leaveTeacherIds.add(String(l.teacherId));
+                }
+            });
+            (appData.substitutions || []).forEach(sub => {
+                if (sub.date === todayStr && Number(sub.period) === Number(period)) {
+                    subBusyIds.add(String(sub.substituteTeacherId));
+                }
+            });
+        }
+
+        const freeTeachers = allTeachers.filter(t => {
+            const tid = String(t.id);
+            return !busyTeacherIds.has(tid) && !leaveTeacherIds.has(tid) && !subBusyIds.has(tid);
+        });
+
+        return {
+            freeTeachers,
+            busyCount: busyTeacherIds.size,
+            leaveCount: leaveTeacherIds.size,
+            subBusyCount: subBusyIds.size,
+            totalTeachers: allTeachers.length,
+            isToday
+        };
+    }
+
+    function openFreeTeachersModal(dayKey, period) {
+        const info = getFreeTeachersForSlot(dayKey, period);
+        const dayLabel = dayMap[dayKey] || dayKey;
+        const canArrangeSub = ['admin', 'academic_head'].includes(currentRole);
+
+        const buildTeacherCards = (keyword = '') => {
+            const q = String(keyword || '').trim().toLowerCase();
+            const list = info.freeTeachers.filter(t => {
+                if (!q) return true;
+                const la = (appData.learningAreas || []).find(l => l.id === t.primaryLearningAreaId);
+                return String(t.name || '').toLowerCase().includes(q) ||
+                    String(la ? la.name : '').toLowerCase().includes(q) ||
+                    String(t.gradeLevels || '').toLowerCase().includes(q);
+            });
+            if (list.length === 0) {
+                return `<div class="text-center py-8 text-sm text-navy-muted"><i class="fa-regular fa-face-meh text-2xl mb-2 block opacity-60"></i>ไม่พบครูที่ว่างตรงกับคำค้นหา</div>`;
+            }
+            return list.map(t => {
+                const la = (appData.learningAreas || []).find(l => l.id === t.primaryLearningAreaId);
+                const shopDays = String(t.shopDutyDays || '').split(',').map(s => s.trim()).filter(Boolean);
+                const hasShopDuty = shopDays.includes(dayKey);
+                const grades = String(t.gradeLevels || '').trim();
+                const initial = escapeHtml((t.name || 'ค').trim().charAt(0));
+                return `
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-500/20 bg-slate-500/5 hover:border-orange-400/50 transition-colors">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-800 to-cyan-800 text-white font-bold flex items-center justify-center flex-shrink-0 text-sm shadow-sm">${initial}</div>
+                            <div class="min-w-0 text-left">
+                                <p class="font-semibold text-sm truncate">${escapeHtml(t.name || '-')}</p>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                    ${la ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 font-medium">${escapeHtml(la.name)}</span>` : ''}
+                                    ${grades ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-500/15 text-navy-muted">${escapeHtml(grades)}</span>` : ''}
+                                    ${hasShopDuty ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-400 font-medium"><i class="fa-solid fa-store mr-1"></i>เวรขายของ</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 flex-shrink-0">ว่าง</span>
+                    </div>
+                `;
+            }).join('');
+        };
+
+        Swal.fire({
+            title: `<div class="text-left"><div class="text-xs font-semibold text-orange-500 uppercase tracking-wider mb-0.5">ตรวจสอบครูว่าง</div><div class="text-lg font-bold">วัน${escapeHtml(dayLabel)} • คาบที่ ${period}</div></div>`,
+            width: '560px',
+            html: `
+                <div class="space-y-3 mt-1 text-left">
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="rounded-xl p-2.5 text-center bg-emerald-500/15 border border-emerald-500/30">
+                            <div class="text-xl font-bold text-emerald-400">${info.freeTeachers.length}</div>
+                            <div class="text-[11px] text-navy-muted">ว่างพร้อมสอน</div>
+                        </div>
+                        <div class="rounded-xl p-2.5 text-center bg-sky-500/15 border border-sky-500/30">
+                            <div class="text-xl font-bold text-sky-400">${info.busyCount}</div>
+                            <div class="text-[11px] text-navy-muted">มีคาบสอน</div>
+                        </div>
+                        <div class="rounded-xl p-2.5 text-center bg-orange-500/15 border border-orange-500/30">
+                            <div class="text-xl font-bold text-orange-400">${info.isToday ? (info.leaveCount + info.subBusyCount) : '-'}</div>
+                            <div class="text-[11px] text-navy-muted">${info.isToday ? 'ลา/สอนแทน' : 'อิงตารางหลัก'}</div>
+                        </div>
+                    </div>
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-navy-muted"></i>
+                        <input id="free-teacher-search-input" type="text" placeholder="ค้นหาชื่อครู, กลุ่มสาระฯ, ระดับชั้น..." class="w-full pl-9 pr-3 py-2 text-sm rounded-full border border-slate-500/30 bg-transparent focus:outline-none focus:border-orange-400">
+                    </div>
+                    <div id="free-teacher-modal-list" class="space-y-2 max-h-[46vh] overflow-y-auto pr-1">${buildTeacherCards('')}</div>
+                </div>
+            `,
+            showCancelButton: canArrangeSub,
+            confirmButtonText: 'ปิด',
+            cancelButtonText: '<i class="fa-solid fa-people-arrows mr-1.5"></i>ไปจัดสอนแทน',
+            confirmButtonColor: '#0f4c5c',
+            cancelButtonColor: '#ea580c',
+            didOpen: () => {
+                const input = document.getElementById('free-teacher-search-input');
+                const listEl = document.getElementById('free-teacher-modal-list');
+                if (input && listEl) {
+                    input.addEventListener('input', () => {
+                        listEl.innerHTML = buildTeacherCards(input.value);
+                    });
+                }
+            }
+        }).then(res => {
+            if (res.dismiss === Swal.DismissReason.cancel && canArrangeSub) {
+                showSection('substitutions', document.querySelector('[data-target="substitutions"]'));
+            }
+        });
+    }
+
+    function renderFreeTeacherExplorer(targetSelector, activeDayKey) {
+        const $container = $(targetSelector);
+        if (!$container.length) return;
+
+        const dayKey = activeDayKey || getTodayWeekdayKey();
+        const periodsCount = getPeriodsCount();
+        const days = [
+            { k: 'MON', t: 'จันทร์', s: 'จ.' },
+            { k: 'TUE', t: 'อังคาร', s: 'อ.' },
+            { k: 'WED', t: 'พุธ', s: 'พ.' },
+            { k: 'THU', t: 'พฤหัสบดี', s: 'พฤ.' },
+            { k: 'FRI', t: 'ศุกร์', s: 'ศ.' }
+        ];
+        const safeSelector = escapeHtml(targetSelector);
+
+        const dayTabs = days.map(d => `
+            <button type="button"
+                onclick="renderFreeTeacherExplorer('${safeSelector}', '${d.k}')"
+                class="day-tab-pill px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-slate-500/25 ${d.k === dayKey ? 'is-active' : 'text-navy-muted hover:text-navy-light'}">
+                <span class="sm:hidden">${d.s}</span>
+                <span class="hidden sm:inline">${d.t}</span>
+            </button>
+        `).join('');
+
+        let slotsHtml = '';
+        for (let p = 1; p <= periodsCount; p++) {
+            const info = getFreeTeachersForSlot(dayKey, p);
+            const total = Math.max(info.totalTeachers, 1);
+            const freeCount = info.freeTeachers.length;
+            const ratio = freeCount / total;
+            const toneClass = freeCount === 0 ? 'free-slot-none' : ratio >= 0.45 ? 'free-slot-high' : ratio >= 0.25 ? 'free-slot-mid' : 'free-slot-low';
+            const barColor = freeCount === 0 ? '#94a3b8' : ratio >= 0.45 ? '#10b981' : ratio >= 0.25 ? '#0ea5e9' : '#f97316';
+            const pct = Math.round(ratio * 100);
+            slotsHtml += `
+                <button type="button" onclick="openFreeTeachersModal('${dayKey}', ${p})" class="free-slot-btn ${toneClass} rounded-2xl p-3.5 text-left flex flex-col justify-between gap-2.5 w-full">
+                    <div class="flex items-center justify-between w-full">
+                        <span class="text-xs font-bold uppercase tracking-wide opacity-85">คาบ ${p}</span>
+                        <span class="text-[11px] font-semibold opacity-75"><i class="fa-solid fa-hand-pointer mr-1"></i>ดูรายชื่อ</span>
+                    </div>
+                    <div class="flex items-baseline gap-1.5">
+                        <span class="text-2xl font-extrabold leading-none">${freeCount}</span>
+                        <span class="text-xs font-medium opacity-80">/ ${info.totalTeachers} ครูว่าง</span>
+                    </div>
+                    <div class="bento-progress-track">
+                        <div class="bento-progress-fill" style="width:${pct}%; background:${barColor};"></div>
+                    </div>
+                </button>
+            `;
+        }
+
+        $container.html(`
+            <div class="bento-card-surface p-5 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 text-slate-950 shadow-sm"><i class="fa-solid fa-calendar-check text-sm"></i></span>
+                            <h3 class="text-lg sm:text-xl font-bold text-navy-light">ตารางสอน &amp; เช็กครูที่ว่าง</h3>
+                        </div>
+                        <p class="text-xs text-navy-muted mt-1">กดเลือกวันและคาบเรียน เพื่อดูรายชื่อครูที่ว่างพร้อมสอนแทนในคาบนั้นทันที</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">${dayTabs}</div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-${periodsCount <= 6 ? periodsCount : 4} gap-3">
+                    ${slotsHtml}
+                </div>
+            </div>
+        `);
+    }
+
+    function renderDashboardSparkline() {
+        const ctx = document.getElementById('dashboardSparkline');
+        if (!ctx) return;
+
+        const labels = [];
+        const values = [];
+        for (let i = 6; i >= 0; i--) {
+            const d = new Date();
+            d.setDate(d.getDate() - i);
+            const ds = d.toISOString().split('T')[0];
+            labels.push(d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }));
+            const subCount = (appData.substitutions || []).filter(s => s.date === ds).length;
+            const leaveCount = (appData.leaves || []).filter(l => l.leaveDate === ds).length;
+            values.push(subCount + leaveCount);
+        }
+
+        if (window.dashboardSparklineInstance) {
+            window.dashboardSparklineInstance.destroy();
+        }
+
+        const canvasCtx = ctx.getContext('2d');
+        const grad = canvasCtx.createLinearGradient(0, 0, 0, 96);
+        grad.addColorStop(0, 'rgba(249, 115, 22, 0.45)');
+        grad.addColorStop(1, 'rgba(249, 115, 22, 0.0)');
+
+        window.dashboardSparklineInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels,
+                datasets: [{
+                    label: 'กิจกรรม (สอนแทน+ลา)',
+                    data: values,
+                    borderColor: '#fb923c',
+                    borderWidth: 2.8,
+                    backgroundColor: grad,
+                    fill: true,
+                    tension: 0.42,
+                    pointRadius: 3,
+                    pointHoverRadius: 5,
+                    pointBackgroundColor: '#ffffff',
+                    pointBorderColor: '#f97316',
+                    pointBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { display: false },
+                    y: { display: false, beginAtZero: true }
+                }
+            }
+        });
+    }
+
+    function renderDashboardDonut(stats) {
+        const ctx = document.getElementById('dashboardDonutChart');
+        if (!ctx) return;
+
+        if (window.dashboardDonutInstance) {
+            window.dashboardDonutInstance.destroy();
+        }
+
+        const dataVals = [stats.freeNow, stats.busyNow, stats.onLeaveToday, stats.subbedToday];
+        const sum = dataVals.reduce((a, b) => a + b, 0);
+        const safeVals = sum > 0 ? dataVals : [1, 0, 0, 0];
+
+        window.dashboardDonutInstance = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['ว่างพร้อมสอนแทน', 'มีคาบสอน', 'ลาวันนี้', 'สอนแทนแล้ว'],
+                datasets: [{
+                    data: safeVals,
+                    backgroundColor: ['#0f4c5c', '#38bdf8', '#f97316', '#e5c59e'],
+                    borderWidth: 0,
+                    hoverOffset: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+
     // --- PAGE/SECTION SPECIFIC FUNCTIONS ---
 
     function updateDashboard() {
         const dashboardContainer = $('#dashboard').empty();
+        const today = new Date().toISOString().split('T')[0];
+        const todayKey = getTodayWeekdayKey();
+        const currentPeriod = 1;
+        const slotInfo = getFreeTeachersForSlot(todayKey, currentPeriod);
+        const totalTeachers = (appData.teachers || []).length;
+        const leavesToday = (appData.leaves || []).filter(l => l.leaveDate === today);
+        const uniqueLeavesToday = new Set(leavesToday.map(l => l.teacherId)).size;
+        const pendingLeaveCount = (appData.leaves || []).filter(l => l.status === 'pending').length;
+        const todaySubstitutions = (appData.substitutions || []).filter(sub => sub.date === today).length;
+        const thisMonth = today.substring(0, 7);
+        const leavesThisMonth = (appData.leaves || []).filter(l => l.leaveDate && l.leaveDate.startsWith(thisMonth) && l.leaveType !== 'ไปราชการ').length;
+
+        const donutStats = {
+            freeNow: slotInfo.freeTeachers.length,
+            busyNow: slotInfo.busyCount,
+            onLeaveToday: uniqueLeavesToday,
+            subbedToday: todaySubstitutions
+        };
+
         if (currentRole === 'teacher') {
             dashboardContainer.html(generateTeacherDashboard());
-        } else if (currentRole === 'personnel_head') {
-            dashboardContainer.html(generatePersonnelDashboard());
-            $('#dashboard-personnel-staff-count').text(appData.teachers.length);
-            const today = new Date().toISOString().split('T')[0];
-            const leavesToday = (appData.leaves || []).filter(l => l.leaveDate === today);
-            const uniqueTeachersOnLeaveToday = new Set(leavesToday.map(l => l.teacherId)).size;
-            $('#dashboard-personnel-leaves-today').text(uniqueTeachersOnLeaveToday);
-            const pendingLeaveCount = (appData.leaves || []).filter(l => l.status === 'pending').length;
-            $('#dashboard-personnel-leaves-pending').text(pendingLeaveCount);
-            const thisMonth = today.substring(0, 7);
-            const leavesThisMonth = (appData.leaves || []).filter(l => l.leaveDate && l.leaveDate.startsWith(thisMonth) && l.leaveType !== 'ไปราชการ').length;
-            $('#dashboard-personnel-leaves-month').text(leavesThisMonth);
-            renderMonthlyStatsChart();
-        } else {
-            dashboardContainer.html(generateAdminDashboard());
-            $('#dashboard-teacher-count').text(appData.teachers.length);
-            $('#dashboard-subject-count').text(appData.subjects.length);
-            $('#dashboard-classroom-count').text(appData.classrooms.length);
-            const today = new Date().toISOString().split('T')[0];
-            const todaySubstitutions = appData.substitutions.filter(sub => sub.date === today).length;
-            $('#dashboard-today-substitutions').text(todaySubstitutions);
-            // สรุปข้อมูลการลาแบบรวดเร็ว: จำนวนคนลาวันนี้ / จำนวนที่รอดำเนินการ
-            const leavesToday = (appData.leaves || []).filter(l => l.leaveDate === today);
-            const uniqueTeachersOnLeaveToday = new Set(leavesToday.map(l => l.teacherId)).size;
-            $('#dashboard-leaves-today').text(uniqueTeachersOnLeaveToday);
-            const pendingLeaveCount = (appData.leaves || []).filter(l => l.status === 'pending').length;
-            $('#dashboard-leaves-pending').text(pendingLeaveCount);
-            renderMonthlyStatsChart();
+            renderFreeTeacherExplorer('#dashboard-free-finder-slot', todayKey);
+            return;
         }
+
+        if (currentRole === 'personnel_head') {
+            dashboardContainer.html(generatePersonnelDashboard(totalTeachers, uniqueLeavesToday, pendingLeaveCount, leavesThisMonth, todaySubstitutions));
+            renderDashboardSparkline();
+            renderDashboardDonut(donutStats);
+            renderFreeTeacherExplorer('#dashboard-free-finder-slot', todayKey);
+            renderMonthlyStatsChart();
+            return;
+        }
+
+        dashboardContainer.html(generateAdminDashboard(totalTeachers, (appData.subjects || []).length, (appData.classrooms || []).length, todaySubstitutions, uniqueLeavesToday, pendingLeaveCount, slotInfo.freeTeachers.length));
+        renderDashboardSparkline();
+        renderDashboardDonut(donutStats);
+        renderFreeTeacherExplorer('#dashboard-free-finder-slot', todayKey);
+        renderMonthlyStatsChart();
     }
 
-    function generatePersonnelDashboard() {
-        const today = new Date().toLocaleDateString('th-TH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    function buildDashboardAlertsHtml(pendingLeaveCount, todaySubstitutions) {
+        const today = new Date().toISOString().split('T')[0];
+        const recentPending = (appData.leaves || []).filter(l => l.status === 'pending').slice(0, 3);
+        const recentSubs = (appData.substitutions || []).filter(s => s.date === today).slice(0, 2);
+
+        const rows = [];
+        recentPending.forEach(l => {
+            const t = (appData.teachers || []).find(x => x.id === l.teacherId);
+            rows.push(`
+                <div class="flex items-center justify-between gap-3 py-2.5 border-b border-slate-500/15 last:border-b-0">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-2.5 h-2.5 rounded-full bg-orange-500 flex-shrink-0"></span>
+                        <span class="text-sm font-semibold text-navy-light truncate">รออนุมัติลา: ${escapeHtml(t ? t.name : 'ไม่ระบุ')}</span>
+                    </div>
+                    <span class="text-xs font-semibold text-orange-400 flex-shrink-0">${escapeHtml(l.leaveDate || '')}</span>
+                </div>
+            `);
+        });
+        recentSubs.forEach(s => {
+            const subT = (appData.teachers || []).find(x => x.id === s.substituteTeacherId);
+            rows.push(`
+                <div class="flex items-center justify-between gap-3 py-2.5 border-b border-slate-500/15 last:border-b-0">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 flex-shrink-0"></span>
+                        <span class="text-sm text-navy-light truncate">สอนแทนคาบ ${escapeHtml(s.period)}: ${escapeHtml(subT ? subT.name : '-')}</span>
+                    </div>
+                    <span class="text-xs font-medium text-emerald-400 flex-shrink-0">วันนี้</span>
+                </div>
+            `);
+        });
+
+        if (rows.length === 0) {
+            return `<div class="py-6 text-center text-sm text-navy-muted"><i class="fa-regular fa-circle-check text-emerald-400 mr-1.5"></i>ไม่มีรายการแจ้งเตือนด่วนในวันนี้</div>`;
+        }
+        return rows.join('');
+    }
+
+    function generatePersonnelDashboard(totalTeachers, leavesToday, pendingLeaves, leavesMonth, todaySubs) {
+        const todayText = new Date().toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        const pendingPct = Math.min(100, Math.round((pendingLeaves / Math.max(totalTeachers, 1)) * 100));
+        const leavePct = Math.min(100, Math.round((leavesToday / Math.max(totalTeachers, 1)) * 100));
+        const alertCount = pendingLeaves + leavesToday;
         return `
-            <!-- Welcome Banner -->
-            <div class="mb-8 relative overflow-hidden rounded-3xl bg-gradient-to-r from-pink-600 via-rose-600 to-purple-600 shadow-xl p-8 md:p-10 text-white">
-                <div class="relative z-10">
-                    <h2 class="text-3xl md:text-4xl font-bold mb-3">ยินดีต้อนรับสู่ระบบจัดครูสอนแทน 👋</h2>
-                    <p class="text-pink-100 opacity-90 text-lg">วันนี้คือ ${today} ภาพรวมงานบุคลากรของวันนี้เป็นอย่างไรบ้าง?</p>
-                </div>
-                <!-- Decorative background shapes -->
-                <div class="absolute top-0 right-0 -mr-8 -mt-8 w-64 h-64 rounded-full bg-white opacity-10 blur-3xl"></div>
-                <div class="absolute bottom-0 right-32 -mb-8 w-40 h-40 rounded-full bg-rose-300 opacity-20 blur-2xl"></div>
-                <div class="absolute top-1/2 left-1/2 w-96 h-96 bg-purple-400 opacity-20 rounded-full blur-3xl transform -translate-x-1/2 -translate-y-1/2"></div>
-            </div>
-
-            <div class="flex items-center justify-between mb-6">
-                <h3 class="text-2xl font-semibold text-navy-light border-l-4 border-pink-500 pl-4">ภาพรวมงานบุคลากร</h3>
-            </div>
-
-            <!-- Stats Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                <!-- Card 1: บุคลากรทั้งหมด -->
-                <div class="group relative bg-navy-card rounded-2xl p-6 shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border border-navy-light overflow-hidden flex flex-col justify-between h-40 cursor-default">
-                    <div class="absolute right-[-10%] top-[-10%] text-blue-500 opacity-5 group-hover:opacity-10 group-hover:scale-110 transition-all duration-500">
-                        <i class="fa-solid fa-users text-9xl"></i>
-                    </div>
-                    <div class="flex justify-between items-start z-10">
-                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/30">
-                            <i class="fa-solid fa-users text-2xl"></i>
-                        </div>
-                    </div>
-                    <div class="z-10 mt-auto">
-                        <p class="text-navy-muted text-sm font-medium mb-1">จำนวนบุคลากรทั้งหมด</p>
-                        <h4 id="dashboard-personnel-staff-count" class="text-3xl font-bold text-navy-light tracking-tight">0</h4>
-                    </div>
-                </div>
-
-                <!-- Card 2: คนลาวันนี้ -->
-                <div class="group relative bg-navy-card rounded-2xl p-6 shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border border-navy-light overflow-hidden flex flex-col justify-between h-40 cursor-default">
-                    <div class="absolute right-[-10%] top-[-10%] text-pink-500 opacity-5 group-hover:opacity-10 group-hover:scale-110 transition-all duration-500">
-                        <i class="fa-solid fa-user-clock text-9xl"></i>
-                    </div>
-                    <div class="flex justify-between items-start z-10">
-                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-pink-400 to-pink-600 flex items-center justify-center text-white shadow-lg shadow-pink-500/30">
-                            <i class="fa-solid fa-user-clock text-2xl"></i>
-                        </div>
-                    </div>
-                    <div class="z-10 mt-auto">
-                        <p class="text-navy-muted text-sm font-medium mb-1">คนลาวันนี้</p>
-                        <h4 id="dashboard-personnel-leaves-today" class="text-3xl font-bold text-navy-light tracking-tight">0</h4>
-                    </div>
-                </div>
-
-                <!-- Card 3: การลารอดำเนินการ -->
-                <div class="group relative bg-navy-card rounded-2xl p-6 shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border border-navy-light overflow-hidden flex flex-col justify-between h-40 cursor-default">
-                    <div class="absolute right-[-10%] top-[-10%] text-yellow-500 opacity-5 group-hover:opacity-10 group-hover:scale-110 transition-all duration-500">
-                        <i class="fa-solid fa-hourglass-half text-9xl"></i>
-                    </div>
-                    <div class="flex justify-between items-start z-10">
-                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-yellow-400 to-yellow-600 flex items-center justify-center text-white shadow-lg shadow-yellow-500/30">
-                            <i class="fa-solid fa-hourglass-half text-2xl"></i>
-                        </div>
-                    </div>
-                    <div class="z-10 mt-auto">
-                        <p class="text-navy-muted text-sm font-medium mb-1">การลารอดำเนินการ</p>
-                        <h4 id="dashboard-personnel-leaves-pending" class="text-3xl font-bold text-navy-light tracking-tight">0</h4>
-                    </div>
-                </div>
-
-                <!-- Card 4: ลาสะสมเดือนนี้ -->
-                <div class="group relative bg-navy-card rounded-2xl p-6 shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border border-navy-light overflow-hidden flex flex-col justify-between h-40 cursor-default">
-                    <div class="absolute right-[-10%] top-[-10%] text-purple-500 opacity-5 group-hover:opacity-10 group-hover:scale-110 transition-all duration-500">
-                        <i class="fa-solid fa-calendar-check text-9xl"></i>
-                    </div>
-                    <div class="flex justify-between items-start z-10">
-                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-purple-400 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-purple-500/30">
-                            <i class="fa-solid fa-calendar-check text-2xl"></i>
-                        </div>
-                    </div>
-                    <div class="z-10 mt-auto">
-                        <p class="text-navy-muted text-sm font-medium mb-1">ลาสะสมเดือนนี้</p>
-                        <h4 id="dashboard-personnel-leaves-month" class="text-3xl font-bold text-navy-light tracking-tight">0</h4>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Quick Actions -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- Action 1 -->
-                <div class="bg-gradient-to-br from-navy-card to-navy-main p-6 rounded-2xl border border-navy-light shadow-lg flex items-center group cursor-pointer hover:border-blue-500/50 transition-colors" onclick="showSection('leave-manage', document.querySelector('[data-target=leave-manage-personnel]'))">
-                    <div class="bg-blue-500/10 p-5 rounded-2xl mr-6 group-hover:bg-blue-500/20 transition-colors">
-                        <i class="fa-solid fa-clipboard-check text-4xl text-blue-400"></i>
-                    </div>
+            <div class="space-y-6">
+                <!-- Top Header -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <h4 class="text-xl font-bold text-navy-light mb-1">จัดการการลาด่วน</h4>
-                        <p class="text-sm text-navy-muted mb-3">ตรวจสอบและยืนยันคำขอลาที่รอดำเนินการ</p>
-                        <span class="text-sm text-blue-400 font-medium flex items-center">ไปจัดการการลา <i class="fa-solid fa-arrow-right ml-2 text-xs group-hover:translate-x-1 transition-transform"></i></span>
+                        <p class="text-xs font-semibold text-orange-400 uppercase tracking-wider">งานบุคลากร • ${todayText}</p>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-navy-light">สวัสดี ${escapeHtml(currentUser.displayName || currentUser.username)} 👋</h2>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="showSection('leave-manage', document.querySelector('[data-target=leave-manage-personnel]'))" class="bento-pill-orange px-4 py-2 text-sm shadow-md hover:opacity-95 transition-opacity"><i class="fa-solid fa-clipboard-check mr-1.5"></i>ยืนยันการลา</button>
+                        <button type="button" onclick="showSection('print-leave-summary', document.querySelector('[data-target=print-leave-summary]'))" class="bento-pill-light px-4 py-2 text-sm shadow-sm hover:opacity-95 transition-opacity"><i class="fa-solid fa-file-pdf mr-1.5"></i>พิมพ์สรุป</button>
                     </div>
                 </div>
 
-                <!-- Action 2 -->
-                <div class="bg-gradient-to-br from-navy-card to-navy-main p-6 rounded-2xl border border-navy-light shadow-lg flex items-center group cursor-pointer hover:border-orange-500/50 transition-colors" onclick="showSection('print-leave-summary', document.querySelector('[data-target=print-leave-summary]'))">
-                    <div class="bg-orange-500/10 p-5 rounded-2xl mr-6 group-hover:bg-orange-500/20 transition-colors">
-                        <i class="fa-solid fa-file-pdf text-4xl text-orange-400"></i>
+                <!-- Hero Bento Row -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <div class="bento-hero-dark lg:col-span-7 p-6 flex flex-col justify-between min-h-[230px]">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <p class="text-sm text-sky-100/75 font-medium">บุคลากรทั้งหมดในระบบ</p>
+                                <div class="flex items-baseline gap-2.5 mt-1">
+                                    <span id="dashboard-personnel-staff-count" class="text-5xl font-extrabold tracking-tight">${totalTeachers}</span>
+                                    <span class="text-base text-sky-100/75">คน</span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2 mt-3">
+                                    <span class="bento-pill-orange px-3 py-1 text-xs"><i class="fa-solid fa-calendar-check mr-1"></i>ลาเดือนนี้ ${leavesMonth} ครั้ง</span>
+                                    <span class="bento-pill-light px-3 py-1 text-xs">สอนแทนวันนี้ ${todaySubs} คาบ</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="h-24 mt-4">
+                            <canvas id="dashboardSparkline"></canvas>
+                        </div>
                     </div>
-                    <div>
-                        <h4 class="text-xl font-bold text-navy-light mb-1">พิมพ์สรุปการลา</h4>
-                        <p class="text-sm text-navy-muted mb-3">สร้างและพิมพ์รายงานสรุปการลาประจำวัน/เดือน</p>
-                        <span class="text-sm text-orange-400 font-medium flex items-center">พิมพ์เอกสาร <i class="fa-solid fa-arrow-right ml-2 text-xs group-hover:translate-x-1 transition-transform"></i></span>
+
+                    <div class="lg:col-span-5 grid grid-cols-2 gap-4">
+                        <div class="bento-card-surface p-5 flex flex-col justify-between">
+                            <div>
+                                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-800 to-cyan-800 text-white flex items-center justify-center mb-3"><i class="fa-solid fa-hourglass-half"></i></div>
+                                <p class="text-xs text-navy-muted font-medium">รออนุมัติการลา</p>
+                                <h4 id="dashboard-personnel-leaves-pending" class="text-4xl font-extrabold text-navy-light mt-1">${pendingLeaves}</h4>
+                            </div>
+                            <div class="mt-4">
+                                <div class="bento-progress-track"><div class="bento-progress-fill" style="width:${pendingPct}%; background:#0f4c5c;"></div></div>
+                                <p class="text-[11px] text-navy-muted mt-1.5">${pendingPct}% ของบุคลากร</p>
+                            </div>
+                        </div>
+
+                        <div class="bento-card-orange p-5 flex flex-col justify-between">
+                            <div>
+                                <div class="w-10 h-10 rounded-xl bg-slate-950/15 text-slate-950 flex items-center justify-center mb-3"><i class="fa-solid fa-user-clock"></i></div>
+                                <p class="text-xs font-bold text-slate-950/80">คนลาวันนี้</p>
+                                <h4 id="dashboard-personnel-leaves-today" class="text-4xl font-extrabold text-slate-950 mt-1">${leavesToday}</h4>
+                            </div>
+                            <div class="mt-4">
+                                <div class="bento-progress-track bento-progress-track-dark"><div class="bento-progress-fill" style="width:${leavePct}%; background:#0b1623;"></div></div>
+                                <p class="text-[11px] font-semibold text-slate-950/75 mt-1.5">${leavePct}% ของทั้งหมด</p>
+                            </div>
+                        </div>
+
+                        <div class="bento-card-surface col-span-2 p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="text-sm font-bold text-navy-light">การแจ้งเตือนด่วน</h4>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-500 text-slate-950">${alertCount}</span>
+                            </div>
+                            ${buildDashboardAlertsHtml(pendingLeaves, todaySubs)}
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Monthly Statistics -->
-            <div class="mt-8 bg-navy-card rounded-2xl p-6 border border-navy-light shadow-lg">
-                <h3 class="text-xl font-bold text-navy-light mb-4">สถิติการลาและการสอนแทนประจำปี (รายเดือน)</h3>
-                <div class="h-80">
-                    <canvas id="monthlyStatsChart"></canvas>
+                <!-- Interactive Free-Teacher Timetable Explorer -->
+                <div id="dashboard-free-finder-slot"></div>
+
+                <!-- Insights Row -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <div class="bento-card-surface lg:col-span-4 p-5 flex flex-col justify-between">
+                        <h3 class="text-base font-bold text-navy-light mb-3">สัดส่วนสถานะครูวันนี้</h3>
+                        <div class="h-44 relative"><canvas id="dashboardDonutChart"></canvas></div>
+                        <div class="grid grid-cols-2 gap-2 mt-4 text-xs">
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#0f4c5c;"></span><span class="text-navy-muted">ว่างพร้อมสอน</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#38bdf8;"></span><span class="text-navy-muted">มีคาบสอน</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#f97316;"></span><span class="text-navy-muted">ลาวันนี้</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#e5c59e;"></span><span class="text-navy-muted">สอนแทนแล้ว</span></div>
+                        </div>
+                    </div>
+                    <div class="bento-card-surface lg:col-span-8 p-5">
+                        <h3 class="text-base font-bold text-navy-light mb-3">สถิติการลาและการสอนแทนประจำปี (รายเดือน)</h3>
+                        <div class="h-64"><canvas id="monthlyStatsChart"></canvas></div>
+                    </div>
                 </div>
             </div>
         `;
     }
 
-    function generateAdminDashboard() {
-        const today = new Date().toLocaleDateString('th-TH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    function generateAdminDashboard(totalTeachers, totalSubjects, totalClassrooms, todaySubs, leavesToday, pendingLeaves, freeCount) {
+        const todayText = new Date().toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        const freePct = Math.min(100, Math.round((freeCount / Math.max(totalTeachers, 1)) * 100));
+        const subPct = Math.min(100, Math.round((todaySubs / Math.max(totalTeachers, 1)) * 100));
+        const alertCount = pendingLeaves + leavesToday;
         return `
-            <!-- Welcome Banner -->
-            <div class="mb-8 relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 shadow-xl p-8 md:p-10 text-white">
-                <div class="relative z-10">
-                    <h2 class="text-3xl md:text-4xl font-bold mb-3">ยินดีต้อนรับสู่ระบบจัดครูสอนแทน 👋</h2>
-                    <p class="text-blue-100 opacity-90 text-lg">วันนี้คือ ${today} พร้อมสำหรับการจัดการแล้วหรือยัง?</p>
-                </div>
-                <!-- Decorative background shapes -->
-                <div class="absolute top-0 right-0 -mr-8 -mt-8 w-64 h-64 rounded-full bg-white opacity-10 blur-3xl"></div>
-                <div class="absolute bottom-0 right-32 -mb-8 w-40 h-40 rounded-full bg-blue-300 opacity-20 blur-2xl"></div>
-                <div class="absolute top-1/2 left-1/2 w-96 h-96 bg-purple-400 opacity-20 rounded-full blur-3xl transform -translate-x-1/2 -translate-y-1/2"></div>
-            </div>
-
-            <div class="flex items-center justify-between mb-6">
-                <h3 class="text-2xl font-semibold text-navy-light border-l-4 border-indigo-500 pl-4">ภาพรวมระบบ</h3>
-            </div>
-
-            <!-- Stats Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6 mb-8">
-                <!-- Card 1 -->
-                <div class="group relative bg-navy-card rounded-2xl p-6 shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border border-navy-light overflow-hidden flex flex-col justify-between h-40 cursor-default">
-                    <div class="absolute right-[-10%] top-[-10%] text-blue-500 opacity-5 group-hover:opacity-10 group-hover:scale-110 transition-all duration-500">
-                        <i class="fa-solid fa-chalkboard-user text-9xl"></i>
-                    </div>
-                    <div class="flex justify-between items-start z-10">
-                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/30">
-                            <i class="fa-solid fa-chalkboard-user text-2xl"></i>
-                        </div>
-                    </div>
-                    <div class="z-10 mt-auto">
-                        <p class="text-navy-muted text-sm font-medium mb-1">จำนวนครูทั้งหมด</p>
-                        <h4 id="dashboard-teacher-count" class="text-3xl font-bold text-navy-light tracking-tight">0</h4>
-                    </div>
-                </div>
-
-                <!-- Card 2 -->
-                <div class="group relative bg-navy-card rounded-2xl p-6 shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border border-navy-light overflow-hidden flex flex-col justify-between h-40 cursor-default">
-                    <div class="absolute right-[-10%] top-[-10%] text-emerald-500 opacity-5 group-hover:opacity-10 group-hover:scale-110 transition-all duration-500">
-                        <i class="fa-solid fa-book text-9xl"></i>
-                    </div>
-                    <div class="flex justify-between items-start z-10">
-                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/30">
-                            <i class="fa-solid fa-book text-2xl"></i>
-                        </div>
-                    </div>
-                    <div class="z-10 mt-auto">
-                        <p class="text-navy-muted text-sm font-medium mb-1">จำนวนวิชาทั้งหมด</p>
-                        <h4 id="dashboard-subject-count" class="text-3xl font-bold text-navy-light tracking-tight">0</h4>
-                    </div>
-                </div>
-
-                <!-- Card 3 -->
-                <div class="group relative bg-navy-card rounded-2xl p-6 shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border border-navy-light overflow-hidden flex flex-col justify-between h-40 cursor-default">
-                    <div class="absolute right-[-10%] top-[-10%] text-amber-500 opacity-5 group-hover:opacity-10 group-hover:scale-110 transition-all duration-500">
-                        <i class="fa-solid fa-school text-9xl"></i>
-                    </div>
-                    <div class="flex justify-between items-start z-10">
-                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-white shadow-lg shadow-amber-500/30">
-                            <i class="fa-solid fa-school text-2xl"></i>
-                        </div>
-                    </div>
-                    <div class="z-10 mt-auto">
-                        <p class="text-navy-muted text-sm font-medium mb-1">จำนวนห้องเรียน</p>
-                        <h4 id="dashboard-classroom-count" class="text-3xl font-bold text-navy-light tracking-tight">0</h4>
-                    </div>
-                </div>
-
-                <!-- Card 4 -->
-                <div class="group relative bg-navy-card rounded-2xl p-6 shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border border-navy-light overflow-hidden flex flex-col justify-between h-40 cursor-default">
-                    <div class="absolute right-[-10%] top-[-10%] text-purple-500 opacity-5 group-hover:opacity-10 group-hover:scale-110 transition-all duration-500">
-                        <i class="fa-solid fa-calendar-day text-9xl"></i>
-                    </div>
-                    <div class="flex justify-between items-start z-10">
-                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-purple-400 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-purple-500/30">
-                            <i class="fa-solid fa-calendar-day text-2xl"></i>
-                        </div>
-                    </div>
-                    <div class="z-10 mt-auto">
-                        <p class="text-navy-muted text-sm font-medium mb-1">การสอนแทนวันนี้</p>
-                        <h4 id="dashboard-today-substitutions" class="text-3xl font-bold text-navy-light tracking-tight">0</h4>
-                    </div>
-                </div>
-
-                <!-- Card 5: คนลาวันนี้ -->
-                <div class="group relative bg-navy-card rounded-2xl p-6 shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border border-navy-light overflow-hidden flex flex-col justify-between h-40 cursor-default">
-                    <div class="absolute right-[-10%] top-[-10%] text-pink-500 opacity-5 group-hover:opacity-10 group-hover:scale-110 transition-all duration-500">
-                        <i class="fa-solid fa-user-clock text-9xl"></i>
-                    </div>
-                    <div class="flex justify-between items-start z-10">
-                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-pink-400 to-pink-600 flex items-center justify-center text-white shadow-lg shadow-pink-500/30">
-                            <i class="fa-solid fa-user-clock text-2xl"></i>
-                        </div>
-                    </div>
-                    <div class="z-10 mt-auto">
-                        <p class="text-navy-muted text-sm font-medium mb-1">คนลาวันนี้</p>
-                        <h4 id="dashboard-leaves-today" class="text-3xl font-bold text-navy-light tracking-tight">0</h4>
-                    </div>
-                </div>
-
-                <!-- Card 6: การลาที่รอดำเนินการ -->
-                <div class="group relative bg-navy-card rounded-2xl p-6 shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border border-navy-light overflow-hidden flex flex-col justify-between h-40 cursor-default">
-                    <div class="absolute right-[-10%] top-[-10%] text-yellow-500 opacity-5 group-hover:opacity-10 group-hover:scale-110 transition-all duration-500">
-                        <i class="fa-solid fa-hourglass-half text-9xl"></i>
-                    </div>
-                    <div class="flex justify-between items-start z-10">
-                        <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-yellow-400 to-yellow-600 flex items-center justify-center text-white shadow-lg shadow-yellow-500/30">
-                            <i class="fa-solid fa-hourglass-half text-2xl"></i>
-                        </div>
-                    </div>
-                    <div class="z-10 mt-auto">
-                        <p class="text-navy-muted text-sm font-medium mb-1">การลารอดำเนินการ</p>
-                        <h4 id="dashboard-leaves-pending" class="text-3xl font-bold text-navy-light tracking-tight">0</h4>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Quick Actions -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- Action 1 -->
-                <div class="bg-gradient-to-br from-navy-card to-navy-main p-6 rounded-2xl border border-navy-light shadow-lg flex items-center group cursor-pointer hover:border-teal-500/50 transition-colors" onclick="showSection('substitutions', document.querySelector('[data-target=substitutions]'))">
-                    <div class="bg-teal-500/10 p-5 rounded-2xl mr-6 group-hover:bg-teal-500/20 transition-colors">
-                        <i class="fa-solid fa-people-arrows text-4xl text-teal-400"></i>
-                    </div>
+            <div class="space-y-6">
+                <!-- Top Header -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <h4 class="text-xl font-bold text-navy-light mb-1">จัดสอนแทนด่วน</h4>
-                        <p class="text-sm text-navy-muted mb-3">จัดการตารางให้ครูที่ขาดสอนวันนี้</p>
-                        <span class="text-sm text-teal-400 font-medium flex items-center">เริ่มจัดสอนแทน <i class="fa-solid fa-arrow-right ml-2 text-xs group-hover:translate-x-1 transition-transform"></i></span>
+                        <p class="text-xs font-semibold text-orange-400 uppercase tracking-wider">ภาพรวมระบบ • ${todayText}</p>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-navy-light">สวัสดี ${escapeHtml(currentUser.displayName || currentUser.username)} 👋</h2>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="showSection('substitutions', document.querySelector('[data-target=substitutions]'))" class="bento-pill-orange px-4 py-2 text-sm shadow-md hover:opacity-95 transition-opacity"><i class="fa-solid fa-people-arrows mr-1.5"></i>จัดสอนแทนด่วน</button>
+                        <button type="button" onclick="showSection('print-form', document.querySelector('[data-target=print-form]'))" class="bento-pill-light px-4 py-2 text-sm shadow-sm hover:opacity-95 transition-opacity"><i class="fa-solid fa-print mr-1.5"></i>พิมพ์ใบสอนแทน</button>
                     </div>
                 </div>
-                
-                <!-- Action 2 -->
-                <div class="bg-gradient-to-br from-navy-card to-navy-main p-6 rounded-2xl border border-navy-light shadow-lg flex items-center group cursor-pointer hover:border-rose-500/50 transition-colors" onclick="showSection('print-form', document.querySelector('[data-target=print-form]'))">
-                    <div class="bg-rose-500/10 p-5 rounded-2xl mr-6 group-hover:bg-rose-500/20 transition-colors">
-                        <i class="fa-solid fa-print text-4xl text-rose-400"></i>
-                    </div>
-                    <div>
-                        <h4 class="text-xl font-bold text-navy-light mb-1">พิมพ์ใบสอนแทน</h4>
-                        <p class="text-sm text-navy-muted mb-3">ตรวจสอบและพิมพ์เอกสารการสอนแทน</p>
-                        <span class="text-sm text-rose-400 font-medium flex items-center">พิมพ์เอกสาร <i class="fa-solid fa-arrow-right ml-2 text-xs group-hover:translate-x-1 transition-transform"></i></span>
-                    </div>
-                </div>
-            </div>
 
-            <!-- Monthly Statistics -->
-            <div class="mt-8 bg-navy-card rounded-2xl p-6 border border-navy-light shadow-lg">
-                <h3 class="text-xl font-bold text-navy-light mb-4">สถิติการลาและการสอนแทนประจำปี (รายเดือน)</h3>
-                <div class="h-80">
-                    <canvas id="monthlyStatsChart"></canvas>
+                <!-- Hero Bento Row (Matching Reference Aesthetic) -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <!-- Dark Gradient Hero Card with Sparkline -->
+                    <div class="bento-hero-dark lg:col-span-7 p-6 flex flex-col justify-between min-h-[260px]">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <p class="text-sm text-sky-100/75 font-medium">จำนวนครูทั้งหมดในระบบ</p>
+                                <div class="flex items-baseline gap-2.5 mt-1">
+                                    <span id="dashboard-teacher-count" class="text-5xl font-extrabold tracking-tight">${totalTeachers}</span>
+                                    <span class="text-base text-sky-100/75">คน</span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2 mt-3">
+                                    <span class="bento-pill-orange px-3 py-1 text-xs"><i class="fa-solid fa-bolt mr-1"></i>ว่างคาบแรก ${freeCount} คน</span>
+                                    <span class="bento-pill-light px-3 py-1 text-xs">${totalSubjects} วิชา • ${totalClassrooms} ห้อง</span>
+                                </div>
+                            </div>
+                            <div class="hidden sm:flex items-center gap-2">
+                                <span class="px-3 py-1 rounded-full bg-white/15 text-white text-xs font-semibold">7 วันล่าสุด</span>
+                            </div>
+                        </div>
+                        <div class="h-28 mt-4">
+                            <canvas id="dashboardSparkline"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Right Split Contrast Cards + Alerts -->
+                    <div class="lg:col-span-5 grid grid-cols-2 gap-4">
+                        <!-- Cool Card: ลาวันนี้ / รออนุมัติ -->
+                        <div class="bento-card-surface p-5 flex flex-col justify-between">
+                            <div>
+                                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-800 to-cyan-800 text-white flex items-center justify-center mb-3"><i class="fa-solid fa-user-clock"></i></div>
+                                <p class="text-xs text-navy-muted font-medium">คนลาวันนี้</p>
+                                <h4 id="dashboard-leaves-today" class="text-4xl font-extrabold text-navy-light mt-1">${leavesToday}</h4>
+                            </div>
+                            <div class="mt-4">
+                                <div class="bento-progress-track"><div class="bento-progress-fill" style="width:${freePct}%; background:linear-gradient(90deg,#0f4c5c,#0ea5e9);"></div></div>
+                                <p class="text-[11px] text-navy-muted mt-1.5">รออนุมัติ <span id="dashboard-leaves-pending" class="font-bold text-orange-400">${pendingLeaves}</span> รายการ</p>
+                            </div>
+                        </div>
+
+                        <!-- Vivid Sunset Orange Gradient Card: จัดสอนแทนวันนี้ -->
+                        <div class="bento-card-orange p-5 flex flex-col justify-between">
+                            <div>
+                                <div class="w-10 h-10 rounded-xl bg-slate-950/15 text-slate-950 flex items-center justify-center mb-3"><i class="fa-solid fa-people-arrows"></i></div>
+                                <p class="text-xs font-bold text-slate-950/80">สอนแทนวันนี้</p>
+                                <h4 id="dashboard-today-substitutions" class="text-4xl font-extrabold text-slate-950 mt-1">${todaySubs}</h4>
+                            </div>
+                            <div class="mt-4">
+                                <div class="bento-progress-track bento-progress-track-dark"><div class="bento-progress-fill" style="width:${subPct}%; background:#0b1623;"></div></div>
+                                <p class="text-[11px] font-semibold text-slate-950/75 mt-1.5">คาบที่จัดแล้ววันนี้</p>
+                            </div>
+                        </div>
+
+                        <!-- Alerts Card -->
+                        <div class="bento-card-surface col-span-2 p-4">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <h4 class="text-sm font-bold text-navy-light">การแจ้งเตือน &amp; เคลื่อนไหววันนี้</h4>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-500 text-slate-950">${alertCount}</span>
+                            </div>
+                            ${buildDashboardAlertsHtml(pendingLeaves, todaySubs)}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Free-Teacher Timetable Explorer -->
+                <div id="dashboard-free-finder-slot"></div>
+
+                <!-- Compact Inventory-Style Mini Stats -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bento-card-surface p-4 flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-slate-800 to-cyan-900 text-white flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-book"></i></div>
+                        <div><p class="text-xs text-navy-muted">รายวิชา</p><h4 id="dashboard-subject-count" class="text-xl font-extrabold text-navy-light">${totalSubjects}</h4></div>
+                    </div>
+                    <div class="bento-card-surface p-4 flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-200 to-amber-400 text-slate-900 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-school"></i></div>
+                        <div><p class="text-xs text-navy-muted">ห้องเรียน</p><h4 id="dashboard-classroom-count" class="text-xl font-extrabold text-navy-light">${totalClassrooms}</h4></div>
+                    </div>
+                    <div class="bento-card-surface p-4 flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400 to-sky-600 text-white flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-shapes"></i></div>
+                        <div><p class="text-xs text-navy-muted">กลุ่มสาระฯ</p><h4 class="text-xl font-extrabold text-navy-light">${(appData.learningAreas || []).length}</h4></div>
+                    </div>
+                    <div class="bento-card-surface p-4 flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-400 to-orange-600 text-slate-950 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-calendar-check"></i></div>
+                        <div><p class="text-xs text-navy-muted">คาบว่างคาบแรก</p><h4 class="text-xl font-extrabold text-navy-light">${freeCount}</h4></div>
+                    </div>
+                </div>
+
+                <!-- Insights Row: Donut + Annual Monthly Chart -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <div class="bento-card-surface lg:col-span-4 p-5 flex flex-col justify-between">
+                        <h3 class="text-base font-bold text-navy-light mb-3">สัดส่วนสถานะครูวันนี้</h3>
+                        <div class="h-48 relative"><canvas id="dashboardDonutChart"></canvas></div>
+                        <div class="grid grid-cols-2 gap-2 mt-4 text-xs">
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#0f4c5c;"></span><span class="text-navy-muted">ว่างพร้อมสอน</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#38bdf8;"></span><span class="text-navy-muted">มีคาบสอน</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#f97316;"></span><span class="text-navy-muted">ลาวันนี้</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#e5c59e;"></span><span class="text-navy-muted">สอนแทนแล้ว</span></div>
+                        </div>
+                    </div>
+                    <div class="bento-card-surface lg:col-span-8 p-5">
+                        <h3 class="text-base font-bold text-navy-light mb-3">สถิติการลาและการสอนแทนประจำปี (รายเดือน)</h3>
+                        <div class="h-64"><canvas id="monthlyStatsChart"></canvas></div>
+                    </div>
                 </div>
             </div>
         `;
@@ -1873,12 +2176,11 @@
             }
         });
 
-        const labels = months;
         const leaveData = Object.values(monthlyStats).map(s => s.leaves);
         const subData = Object.values(monthlyStats).map(s => s.substitutions);
 
         const textColor = $('html').hasClass('light-mode') ? '#1e293b' : '#e2e8f0';
-        const gridColor = $('html').hasClass('light-mode') ? 'rgba(100, 116, 139, 0.1)' : 'rgba(148, 163, 184, 0.2)';
+        const gridColor = $('html').hasClass('light-mode') ? 'rgba(15, 23, 42, 0.08)' : 'rgba(148, 163, 184, 0.16)';
 
         if (window.monthlyStatsChartInstance) {
             window.monthlyStatsChartInstance.destroy();
@@ -1887,21 +2189,21 @@
         window.monthlyStatsChartInstance = new Chart(ctx, {
             type: 'bar',
             data: {
-                labels: labels,
+                labels: months,
                 datasets: [
                     {
                         label: 'จำนวนการลา (ครั้ง)',
                         data: leaveData,
-                        backgroundColor: 'rgba(239, 68, 68, 0.7)',
-                        borderColor: 'rgb(239, 68, 68)',
-                        borderWidth: 1
+                        backgroundColor: 'rgba(249, 115, 22, 0.85)',
+                        borderRadius: 8,
+                        borderSkipped: false
                     },
                     {
                         label: 'จำนวนการสอนแทน (คาบ)',
                         data: subData,
-                        backgroundColor: 'rgba(14, 165, 233, 0.7)',
-                        borderColor: 'rgb(14, 165, 233)',
-                        borderWidth: 1
+                        backgroundColor: 'rgba(15, 76, 92, 0.88)',
+                        borderRadius: 8,
+                        borderSkipped: false
                     }
                 ]
             },
@@ -1909,10 +2211,10 @@
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: { labels: { color: textColor } }
+                    legend: { labels: { color: textColor, usePointStyle: true } }
                 },
                 scales: {
-                    x: { ticks: { color: textColor }, grid: { color: gridColor } },
+                    x: { ticks: { color: textColor }, grid: { display: false } },
                     y: { ticks: { color: textColor, stepSize: 1 }, grid: { color: gridColor } }
                 }
             }
@@ -1923,23 +2225,54 @@
         const today = new Date();
         const todayDateString = today.toISOString().split('T')[0];
         const todayDay = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][today.getDay()];
-        const myTodaysSubs = appData.substitutions.filter(s => s.substituteTeacherId === currentUser.teacherId && s.date === todayDateString);
-        const myTodaysSchedule = appData.schedules.filter(s => s.teacherId === currentUser.teacherId && s.day === todayDay);
+        const myTodaysSubs = (appData.substitutions || []).filter(s => s.substituteTeacherId === currentUser.teacherId && s.date === todayDateString);
+        const myTodaysSchedule = (appData.schedules || []).filter(s => s.teacherId === currentUser.teacherId && s.day === todayDay);
+
         let scheduleHtml = myTodaysSchedule.map(s => {
-            const subject = appData.subjects.find(sub => sub.id === s.subjectId);
-            const classroom = appData.classrooms.find(c => c.id === s.classroomId);
-            return `<div class="p-3 bg-navy-main rounded-lg flex items-center gap-4"><span class="font-bold text-lg w-12 text-center text-navy-accent">${s.period}.</span><div><p class="font-semibold text-navy-light">${subject?.name || 'N/A'}</p><p class="text-sm text-navy-muted">${classroom?.name || 'N/A'}</p></div></div>`;
+            const subject = (appData.subjects || []).find(sub => sub.id === s.subjectId);
+            const classroom = (appData.classrooms || []).find(c => c.id === s.classroomId);
+            return `<div class="p-3.5 rounded-2xl bg-slate-500/10 border border-slate-500/15 flex items-center gap-3.5"><span class="font-extrabold text-sm w-10 h-10 rounded-xl bg-gradient-to-br from-slate-800 to-cyan-800 text-white flex items-center justify-center flex-shrink-0">${escapeHtml(s.period)}</span><div class="min-w-0"><p class="font-bold text-sm text-navy-light truncate">${escapeHtml(subject?.name || 'N/A')}</p><p class="text-xs text-navy-muted truncate">${escapeHtml(classroom?.name || 'N/A')}</p></div></div>`;
         }).join('');
+
         let subsHtml = myTodaysSubs.map(s => {
-            const subject = appData.subjects.find(sub => sub.id === s.subjectId);
-            const classroom = appData.classrooms.find(c => c.id === s.classroomId);
-            const absentTeacher = appData.teachers.find(t => t.id === s.absentTeacherId);
-            return `<div class="p-3 bg-teal-500/10 border-l-4 border-teal-400 rounded-lg flex items-center gap-4"><span class="font-bold text-lg w-12 text-center text-teal-400">${s.period}.</span><div><p class="font-semibold text-teal-400">สอนแทน: ${subject?.name || 'กิจกรรม'}</p><p class="text-sm text-navy-muted">ห้อง ${classroom?.name || 'N/A'} (แทนครู${absentTeacher?.name || 'N/A'})</p></div></div>`;
+            const subject = (appData.subjects || []).find(sub => sub.id === s.subjectId);
+            const classroom = (appData.classrooms || []).find(c => c.id === s.classroomId);
+            const absentTeacher = (appData.teachers || []).find(t => t.id === s.absentTeacherId);
+            return `<div class="p-3.5 rounded-2xl bg-orange-500/15 border border-orange-400/40 flex items-center gap-3.5"><span class="font-extrabold text-sm w-10 h-10 rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 text-slate-950 flex items-center justify-center flex-shrink-0">${escapeHtml(s.period)}</span><div class="min-w-0"><p class="font-bold text-sm text-orange-400 truncate">สอนแทน: ${escapeHtml(subject?.name || 'กิจกรรม')}</p><p class="text-xs text-navy-muted truncate">ห้อง ${escapeHtml(classroom?.name || 'N/A')} (แทนครู${escapeHtml(absentTeacher?.name || 'N/A')})</p></div></div>`;
         }).join('');
+
         if (!scheduleHtml && !subsHtml) {
-            scheduleHtml = `<p class="text-center text-navy-muted p-4">ไม่มีตารางสอนสำหรับวันนี้</p>`;
+            scheduleHtml = `<p class="text-center text-navy-muted p-6 text-sm">ไม่มีตารางสอนสำหรับวันนี้</p>`;
         }
-        return `<h2 class="text-2xl font-semibold text-navy-light mb-4">แดชบอร์ดสำหรับ ${currentUser.displayName}</h2><div class="grid grid-cols-1 lg:grid-cols-2 gap-6"><div class="bg-navy-card p-5 rounded-xl shadow-lg"><h3 class="text-xl font-semibold text-navy-light mb-4 border-b border-navy-light pb-2"><i class="fa-solid fa-calendar-day mr-2 text-indigo-400"></i>ตารางสอนวันนี้</h3><div class="space-y-3">${scheduleHtml}${subsHtml}</div></div><div class="bg-navy-card p-5 rounded-xl shadow-lg"><h3 class="text-xl font-semibold text-navy-light mb-4 border-b border-navy-light pb-2"><i class="fa-solid fa-people-arrows mr-2 text-teal-400"></i>การสอนแทนที่ได้รับมอบหมาย</h3><div class="space-y-3">${createPersonalHistoryTable(appData.substitutions.filter(s => s.substituteTeacherId === currentUser.teacherId), 'substitution')}</div></div></div>`;
+
+        return `
+            <div class="space-y-6">
+                <div class="bento-hero-dark p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <p class="text-xs font-semibold text-orange-400 uppercase tracking-wider">แดชบอร์ดครูผู้สอน</p>
+                        <h2 class="text-2xl sm:text-3xl font-bold mt-1">สวัสดี ${escapeHtml(currentUser.displayName || currentUser.username)} 👋</h2>
+                        <div class="flex flex-wrap gap-2 mt-3">
+                            <span class="bento-pill-orange px-3 py-1 text-xs">สอนวันนี้ ${myTodaysSchedule.length} คาบ</span>
+                            <span class="bento-pill-light px-3 py-1 text-xs">สอนแทนวันนี้ ${myTodaysSubs.length} คาบ</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Free-Teacher Timetable Explorer -->
+                <div id="dashboard-free-finder-slot"></div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <div class="bento-card-surface p-5">
+                        <h3 class="text-lg font-bold text-navy-light mb-3 flex items-center gap-2"><i class="fa-solid fa-calendar-day text-orange-400"></i>ตารางสอนวันนี้</h3>
+                        <div class="space-y-2.5">${scheduleHtml}${subsHtml}</div>
+                    </div>
+                    <div class="bento-card-surface p-5">
+                        <h3 class="text-lg font-bold text-navy-light mb-3 flex items-center gap-2"><i class="fa-solid fa-people-arrows text-sky-400"></i>การสอนแทนที่ได้รับมอบหมาย</h3>
+                        <div class="space-y-2.5">${createPersonalHistoryTable((appData.substitutions || []).filter(s => s.substituteTeacherId === currentUser.teacherId), 'substitution')}</div>
+                    </div>
+                </div>
+            </div>
+        `;
     }
 
     function renderListManagement(key) {
