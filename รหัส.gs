@@ -2497,6 +2497,7 @@ function normalizeAndOrderTeachersForUsers_(users, rawTeachers) {
   const usedIds = {};
   const ordered = [];
   users.forEach(u => {
+    if (String(u.role || '').trim().toLowerCase() === 'executive') return;
     let matched = null;
     if (u.teacherId && tById[String(u.teacherId).trim()]) {
       matched = tById[String(u.teacherId).trim()];
@@ -3580,7 +3581,7 @@ function saveUserAndTeacher(ss, userData) {
 
   // เดิมผูกข้อมูลครูให้เฉพาะบทบาท 'teacher' เท่านั้น แต่หัวหน้าวิชาการ/หัวหน้าบุคลากร/ผู้ดูแลระบบ
   // มักจะสอนหนังสือด้วยเช่นกัน จึงต้องมีข้อมูลครูผูกไว้ใช้ในระบบหาคู่แลกคาบสอนได้
-  const rolesNeedingTeacherRecord = ['teacher', 'academic_head', 'personnel_head', 'admin', 'executive'];
+  const rolesNeedingTeacherRecord = ['teacher', 'academic_head', 'personnel_head', 'admin'];
   if (rolesNeedingTeacherRecord.includes(userData.role)) {
     let teacherData;
     if (userData.teacherId) {
@@ -4520,6 +4521,13 @@ function syncAndCleanTeachers_(ss) {
   let usersUpdated = false;
 
   users.forEach(u => {
+    if (String(u.role || '').trim().toLowerCase() === 'executive') {
+      if (String(u.teacherId || '').trim() !== '') {
+        u.teacherId = '';
+        usersUpdated = true;
+      }
+      return;
+    }
     let matched = null;
     const uidTid = String(u.teacherId || '').trim();
     const normDisplay = String(u.displayName || '').trim().toLowerCase();

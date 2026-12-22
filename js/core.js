@@ -255,6 +255,7 @@
         const used = new Set();
         const ordered = [];
         appData.users.forEach(u => {
+            if (String(u.role || '').trim().toLowerCase() === 'executive') return;
             let matched = null;
             const tid = String(u.teacherId || '').trim();
             if (tid && tById[tid] && !used.has(tid)) {
