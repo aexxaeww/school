@@ -1,107 +1,92 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 390" fill="none">
-  <!-- === BALANCED MINIMAL DECORATIVE ELEMENTS === -->
-  <!-- Soft pastel sky bubble behind composition for gentle grounding -->
-  <ellipse cx="268" cy="212" rx="196" ry="146" fill="#f0f9ff"/>
-  <!-- Cute tiny 4-point yellow sparkle (top-left) -->
-  <path d="M116 62L120 74L132 78L120 82L116 94L112 82L100 78L112 74L116 62Z" fill="#facc15" stroke="#0b1f2e" stroke-width="1.4" stroke-linejoin="round"/>
-  <!-- Tiny sky twinkle dot & plus -->
-  <circle cx="164" cy="70" r="4.5" fill="#7dd3fc"/>
-  <g stroke="#0d6a87" stroke-width="2.2" stroke-linecap="round">
-    <line x1="84" y1="262" x2="84" y2="274"/>
-    <line x1="78" y1="268" x2="90" y2="268"/>
-  </g>
-  <circle cx="468" cy="94" r="4" fill="#7dd3fc"/>
+  <!-- Soft ambient blob behind illustration -->
+  <path d="M98 250C72 195 104 118 168 92C236 64 316 56 378 96C438 135 456 218 416 282C374 348 258 358 176 326C136 310 112 280 98 250Z" fill="#e8f4fa"/>
 
-  <!-- === BACKGROUND: TIMETABLE / SCHEDULE BOARD === -->
-  <g stroke="#0b1f2e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="256" y="76" width="196" height="176" rx="12" fill="#ffffff"/>
-    <!-- Solid dark black timetable header -->
-    <path d="M256 88C256 81.4 261.4 76 268 76H440C446.6 76 452 81.4 452 88V112H256V88Z" fill="#0b1f2e" stroke="none"/>
-    <line x1="256" y1="112" x2="452" y2="112"/>
-    <!-- Binder loops -->
-    <rect x="304" y="56" width="14" height="30" rx="7" fill="#ffffff" stroke="#0b1f2e" stroke-width="2.4"/>
-    <rect x="392" y="56" width="14" height="30" rx="7" fill="#ffffff" stroke="#0b1f2e" stroke-width="2.4"/>
-    <!-- Grid lines -->
-    <line x1="322" y1="112" x2="322" y2="252" stroke-width="2.1"/>
-    <line x1="388" y1="112" x2="388" y2="252" stroke-width="2.1"/>
-    <line x1="256" y1="158" x2="452" y2="158" stroke-width="2.1"/>
-    <line x1="256" y1="204" x2="452" y2="204" stroke-width="2.1"/>
-    <!-- Yellow highlighted period slot + checkmark -->
-    <rect x="324" y="160" width="62" height="42" fill="#facc15" stroke="none"/>
-    <path d="M342 181L350 189L368 171" stroke="#0b1f2e" stroke-width="2.8"/>
-
-    <!-- Radiating happy dash ticks above timetable -->
-    <line x1="326" y1="36" x2="330" y2="47" stroke-width="2.2"/>
-    <line x1="354" y1="30" x2="354" y2="42" stroke-width="2.2"/>
-    <line x1="382" y1="37" x2="378" y2="48" stroke-width="2.2"/>
+  <!-- Botanical leaves (left) matching editorial thin-line style -->
+  <g stroke="#0b1f2e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M88 338C70 302 64 268 72 240C92 262 104 294 98 338Z" fill="#0b1f2e"/>
+    <path d="M72 240C78 278 84 310 92 336" stroke="#ffffff" stroke-width="1.5"/>
+    <path d="M116 338C118 308 128 282 146 266C148 292 140 318 126 338Z" fill="#0b1f2e"/>
+    <path d="M146 266C136 292 128 314 121 336" stroke="#ffffff" stroke-width="1.5"/>
+    <path d="M62 338C46 318 38 298 38 280C56 292 68 312 72 338Z" fill="#0b1f2e"/>
   </g>
 
-  <!-- === FOREGROUND: EXPRESSIVE PRESENTING TEACHER (CRISP WHITE SHIRT) === -->
-  <g stroke="#0b1f2e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-    <!-- Crisp solid WHITE shirt torso base -->
-    <path d="M124 242C102 256 92 290 102 326C112 356 140 374 182 370C212 366 236 352 252 336L244 274C274 268 302 250 326 226L302 202C278 226 246 238 214 230L206 216L146 218Z" fill="#ffffff"/>
-
-    <!-- Expressive raised open hand -->
-    <path d="M296 204C296 190 304 182 310 188C312 192 310 198 308 202" fill="#ffffff" stroke-width="2.2"/>
-    <path d="M310 202L332 182" stroke-width="2.2"/>
-    <path d="M318 210L342 190" stroke-width="2.2"/>
-    <path d="M324 218L348 202" stroke-width="2.2"/>
-    <path d="M324 228L346 216" stroke-width="2.2"/>
-
-    <!-- Lower sweeping arm + open hand -->
-    <path d="M142 280C150 320 176 338 214 332C228 330 240 324 254 314" fill="none"/>
-    <path d="M174 298C188 312 204 312 224 300" fill="none"/>
-    <path d="M220 300L238 336" stroke-width="2.2"/>
-    <path d="M242 308C248 298 258 294 266 298L284 290L294 306L288 320C276 326 264 326 254 314Z" fill="#ffffff" stroke-width="2.2"/>
-    <path d="M268 302L290 296" stroke-width="2"/>
-    <path d="M270 312L292 306" stroke-width="2"/>
-
-    <!-- 3 Tiny buttons down front -->
-    <circle cx="186" cy="260" r="2.6" fill="#0b1f2e" stroke="none"/>
-    <circle cx="190" cy="278" r="2.6" fill="#0b1f2e" stroke="none"/>
-    <circle cx="192" cy="296" r="2.6" fill="#0b1f2e" stroke="none"/>
-
-    <!-- Solid dark ink pointed bow collar -->
-    <path d="M150 216L176 238L166 254L136 236Z" fill="#0b1f2e" stroke="#0b1f2e" stroke-width="1"/>
-    <path d="M176 238L210 224L202 248Z" fill="#0b1f2e" stroke="#0b1f2e" stroke-width="1"/>
-
-    <!-- Tied ponytail (solid dark black + yellow hair tie!) -->
-    <path d="M122 144C110 134 92 128 76 134C80 148 82 162 92 174C98 164 110 154 120 146Z" fill="#0b1f2e"/>
-    <line x1="90" y1="150" x2="108" y2="146" stroke="#ffffff" stroke-width="1.9"/>
-    <path d="M126 138C130 142 128 152 122 154" stroke="#facc15" stroke-width="3.8"/>
-
-    <!-- Full white face backing -->
-    <ellipse cx="184" cy="174" rx="38" ry="44" fill="#ffffff" stroke="none"/>
-    <!-- Ear -->
-    <path d="M142 174C130 170 128 186 138 190C144 192 148 190 150 186" fill="#ffffff"/>
-    <path d="M136 180C140 178 142 182 142 184" stroke-width="1.9"/>
-
-    <!-- Face jaw curve -->
-    <path d="M150 190C156 210 170 222 192 222C212 222 222 206 222 184C222 174 220 166 216 160" fill="none"/>
-
-    <!-- Hair crown & cute parted bangs (solid dark black!) -->
-    <path d="M124 170C116 146 130 122 156 116C168 112 178 106 192 112C206 118 214 130 218 144C202 148 184 146 168 138L170 162C162 154 152 146 146 162C138 166 130 168 124 170Z" fill="#0b1f2e"/>
-    <path d="M152 128C158 140 166 152 170 162" stroke="#ffffff" stroke-width="1.8"/>
-
-    <!-- Round glasses + angled quirky nose + happy D-smile -->
-    <circle cx="176" cy="176" r="13" fill="none" stroke-width="2.3"/>
-    <circle cx="208" cy="176" r="13" fill="none" stroke-width="2.3"/>
-    <line x1="189" y1="176" x2="195" y2="176" stroke-width="2.3"/>
-    <line x1="152" y1="174" x2="163" y2="176" stroke-width="2.1"/>
-    <circle cx="178" cy="176" r="2.2" fill="#0b1f2e" stroke="none"/>
-    <circle cx="210" cy="176" r="2.2" fill="#0b1f2e" stroke="none"/>
-    <path d="M192 176L202 194L186 194" fill="none" stroke-width="2.1"/>
-    <path d="M168 200C170 214 184 216 188 202Z" fill="#ffffff" stroke-width="2.1"/>
+  <!-- Botanical stem & leaves (right) -->
+  <g stroke="#0b1f2e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M402 338C414 294 428 258 450 226" fill="none"/>
+    <ellipse cx="426" cy="242" rx="12" ry="6" transform="rotate(-38 426 242)" fill="#0b1f2e"/>
+    <ellipse cx="445" cy="258" rx="12" ry="6" transform="rotate(14 445 258)" fill="#0b1f2e"/>
+    <ellipse cx="412" cy="272" rx="13" ry="6" transform="rotate(-42 412 272)" fill="#0b1f2e"/>
+    <ellipse cx="436" cy="292" rx="13" ry="6" transform="rotate(16 436 292)" fill="#0b1f2e"/>
+    <ellipse cx="400" cy="306" rx="13" ry="6" transform="rotate(-40 400 306)" fill="#0b1f2e"/>
+    <ellipse cx="426" cy="322" rx="12" ry="6" transform="rotate(16 426 322)" fill="#0b1f2e"/>
   </g>
 
-  <!-- === CUTE MINIMAL FLOATING PENCIL (Bottom-Right teaching cue) === -->
-  <g transform="translate(384 286) rotate(-32)" stroke="#0b1f2e" stroke-width="2.2" stroke-linejoin="round">
-    <rect x="0" y="0" width="44" height="14" rx="3" fill="#facc15"/>
-    <rect x="-12" y="0" width="13" height="14" rx="3" fill="#bae6fd"/>
-    <path d="M44 0L58 7L44 14Z" fill="#ffffff"/>
-    <path d="M53 4.5L58 7L53 9.5Z" fill="#0b1f2e" stroke="none"/>
+  <!-- Floating Timetable / Schedule Card -->
+  <g>
+    <rect x="202" y="72" width="194" height="154" rx="22" fill="#ffffff" stroke="#0b1f2e" stroke-width="2.4"/>
+    <!-- Header bar -->
+    <path d="M202 94C202 81.8 211.8 72 224 72H374C386.2 72 396 81.8 396 94V112H202V94Z" fill="#0d6a87" stroke="#0b1f2e" stroke-width="2.4"/>
+    <!-- Calendar binder rings -->
+    <rect x="242" y="58" width="12" height="24" rx="6" fill="#ffffff" stroke="#0b1f2e" stroke-width="2.4"/>
+    <rect x="344" y="58" width="12" height="24" rx="6" fill="#ffffff" stroke="#0b1f2e" stroke-width="2.4"/>
+    <!-- Grid dots / slots -->
+    <rect x="220" y="128" width="38" height="24" rx="6" fill="#e0f2fe" stroke="#0b1f2e" stroke-width="1.8"/>
+    <rect x="268" y="128" width="38" height="24" rx="6" fill="#0284c7" stroke="#0b1f2e" stroke-width="1.8"/>
+    <rect x="316" y="128" width="60" height="24" rx="6" fill="#ffffff" stroke="#0b1f2e" stroke-width="1.8"/>
+    <rect x="220" y="162" width="38" height="24" rx="6" fill="#ffffff" stroke="#0b1f2e" stroke-width="1.8"/>
+    <rect x="268" y="162" width="38" height="24" rx="6" fill="#ffffff" stroke="#0b1f2e" stroke-width="1.8"/>
+    <rect x="316" y="162" width="60" height="24" rx="6" fill="#0d6a87" stroke="#0b1f2e" stroke-width="1.8"/>
+    <!-- Small check marks inside highlighted slots -->
+    <path d="M281 140L285 144L293 136" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M339 174L343 178L351 170" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Swap indicator lines -->
+    <line x1="220" y1="202" x2="294" y2="202" stroke="#0b1f2e" stroke-width="2" stroke-linecap="round"/>
+    <line x1="310" y1="202" x2="362" y2="202" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
   </g>
 
-  <!-- Signature playful loop-de-loop squiggle under hand -->
-  <path d="M312 332C336 340 354 324 348 310C342 298 328 302 330 314C334 332 366 332 394 302" stroke="#0d6a87" stroke-width="2.3" stroke-linecap="round" fill="none"/>
+  <!-- Floating Swap Arrows Badge -->
+  <g transform="translate(342, 188)">
+    <circle cx="30" cy="30" r="30" fill="#ffffff" stroke="#0b1f2e" stroke-width="2.4"/>
+    <circle cx="30" cy="30" r="22" fill="#e0f2fe"/>
+    <path d="M18 24H40M40 24L34 18M40 24L34 30" stroke="#0d6a87" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M42 36H20M20 36L26 30M20 36L26 42" stroke="#0b1f2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Minimal Chat Bubble (LINE notification feel) -->
+  <g>
+    <path d="M112 96C112 84.9 120.9 76 132 76H172C183.1 76 192 84.9 192 96V110C192 121.1 183.1 130 172 130H148L134 142V130H132C120.9 130 112 121.1 112 110V96Z" fill="#ffffff" stroke="#0b1f2e" stroke-width="2.2" stroke-linejoin="round"/>
+    <line x1="130" y1="98" x2="174" y2="98" stroke="#0d6a87" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="130" y1="109" x2="160" y2="109" stroke="#0b1f2e" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Minimalist Teacher Character (thin-line + deep teal shirt) -->
+  <g stroke="#0b1f2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Hair -->
+    <path d="M156 196C148 182 152 158 172 154C186 151 200 156 206 168C214 176 218 190 212 204C202 208 166 210 156 196Z" fill="#ffffff"/>
+    <!-- Head -->
+    <circle cx="182" cy="182" r="20" fill="#ffffff"/>
+    <!-- Simple expressive eyes & smile -->
+    <circle cx="176" cy="181" r="1.6" fill="#0b1f2e" stroke="none"/>
+    <circle cx="189" cy="181" r="1.6" fill="#0b1f2e" stroke="none"/>
+    <path d="M179 189C182 192 186 192 188 189" stroke-width="2"/>
+    <!-- Hair bang accent -->
+    <path d="M167 169C174 173 185 174 195 168" fill="none"/>
+
+    <!-- Shirt body (solid deep teal accent like Image 2) -->
+    <path d="M138 338L146 244C148 224 164 212 184 212C204 212 220 222 226 240L256 266L240 284L224 272L228 338Z" fill="#0d6a87"/>
+    <!-- Collar -->
+    <path d="M168 214L184 232L200 214C194 210 176 210 168 214Z" fill="#ffffff"/>
+    <!-- Pointing arm -->
+    <path d="M226 248L262 232L272 246L238 268" fill="#ffffff"/>
+    <!-- Left arm holding tablet -->
+    <path d="M146 262L168 282L204 276" fill="none"/>
+
+    <!-- Tablet / Laptop -->
+    <path d="M242 292L258 242H328L312 292H242Z" fill="#ffffff"/>
+    <line x1="226" y1="292" x2="314" y2="292" stroke-width="2.6"/>
+  </g>
+
+  <!-- Subtle ground line -->
+  <line x1="48" y1="338" x2="472" y2="338" stroke="#0b1f2e" stroke-width="2.2" stroke-linecap="round"/>
 </svg>
