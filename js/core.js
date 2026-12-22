@@ -1626,7 +1626,7 @@
                                 <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
                                     ${la ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 font-medium">${escapeHtml(la.name)}</span>` : ''}
                                     ${grades ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-500/15 text-navy-muted">${escapeHtml(grades)}</span>` : ''}
-                                    ${hasShopDuty ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-400 font-medium"><i class="fa-solid fa-store mr-1"></i>เวรขายของ</span>` : ''}
+                                    ${hasShopDuty ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-orange-500/20 text-amber-400 font-medium"><i class="fa-solid fa-store mr-1"></i>เวรขายของ</span>` : ''}
                                 </div>
                             </div>
                         </div>
@@ -1651,7 +1651,7 @@
                             <div class="text-[11px] text-navy-muted">มีคาบสอน</div>
                         </div>
                         <div class="rounded-xl p-2.5 text-center bg-orange-500/15 border border-orange-500/30">
-                            <div class="text-xl font-bold text-orange-400">${info.isToday ? (info.leaveCount + info.subBusyCount) : '-'}</div>
+                            <div class="text-xl font-bold text-amber-400">${info.isToday ? (info.leaveCount + info.subBusyCount) : '-'}</div>
                             <div class="text-[11px] text-navy-muted">${info.isToday ? 'ลา/สอนแทน' : 'อิงตารางหลัก'}</div>
                         </div>
                     </div>
@@ -1714,7 +1714,7 @@
             const freeCount = info.freeTeachers.length;
             const ratio = freeCount / total;
             const toneClass = freeCount === 0 ? 'free-slot-none' : ratio >= 0.45 ? 'free-slot-high' : ratio >= 0.25 ? 'free-slot-mid' : 'free-slot-low';
-            const barColor = freeCount === 0 ? '#94a3b8' : ratio >= 0.45 ? '#10b981' : ratio >= 0.25 ? '#0ea5e9' : '#f97316';
+            const barColor = freeCount === 0 ? '#94a3b8' : ratio >= 0.45 ? '#10b981' : ratio >= 0.25 ? '#0ea5e9' : '#f59e0b';
             const pct = Math.round(ratio * 100);
             slotsHtml += `
                 <button type="button" onclick="openFreeTeachersModal('${dayKey}', ${p})" class="free-slot-btn ${toneClass} rounded-2xl p-3.5 text-left flex flex-col justify-between gap-2.5 w-full">
@@ -1738,7 +1738,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                     <div>
                         <div class="flex items-center gap-2">
-                            <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 text-slate-950 shadow-sm"><i class="fa-solid fa-calendar-check text-sm"></i></span>
+                            <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 shadow-sm"><i class="fa-solid fa-calendar-check text-sm"></i></span>
                             <h3 class="text-lg sm:text-xl font-bold text-navy-light">ตารางสอน &amp; เช็กครูที่ว่าง</h3>
                         </div>
                         <p class="text-xs text-navy-muted mt-1">กดเลือกวันและคาบเรียน เพื่อดูรายชื่อครูที่ว่างพร้อมสอนแทนในคาบนั้นทันที</p>
@@ -1774,8 +1774,8 @@
 
         const canvasCtx = ctx.getContext('2d');
         const grad = canvasCtx.createLinearGradient(0, 0, 0, 96);
-        grad.addColorStop(0, 'rgba(249, 115, 22, 0.45)');
-        grad.addColorStop(1, 'rgba(249, 115, 22, 0.0)');
+        grad.addColorStop(0, 'rgba(250, 204, 21, 0.42)');
+        grad.addColorStop(1, 'rgba(250, 204, 21, 0.0)');
 
         window.dashboardSparklineInstance = new Chart(ctx, {
             type: 'line',
@@ -1784,7 +1784,7 @@
                 datasets: [{
                     label: 'กิจกรรม (สอนแทน+ลา)',
                     data: values,
-                    borderColor: '#fb923c',
+                    borderColor: '#facc15',
                     borderWidth: 2.8,
                     backgroundColor: grad,
                     fill: true,
@@ -1792,7 +1792,7 @@
                     pointRadius: 3,
                     pointHoverRadius: 5,
                     pointBackgroundColor: '#ffffff',
-                    pointBorderColor: '#f97316',
+                    pointBorderColor: '#f59e0b',
                     pointBorderWidth: 2
                 }]
             },
@@ -1826,7 +1826,7 @@
                 labels: ['ว่างพร้อมสอนแทน', 'มีคาบสอน', 'ลาวันนี้', 'สอนแทนแล้ว'],
                 datasets: [{
                     data: safeVals,
-                    backgroundColor: ['#0f4c5c', '#38bdf8', '#f97316', '#e5c59e'],
+                    backgroundColor: ['#0f4c5c', '#0ea5e9', '#f43f5e', '#facc15'],
                     borderWidth: 0,
                     hoverOffset: 6
                 }]
@@ -1896,10 +1896,10 @@
             rows.push(`
                 <div class="flex items-center justify-between gap-3 py-2.5 border-b border-slate-500/15 last:border-b-0">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="w-2.5 h-2.5 rounded-full bg-orange-500 flex-shrink-0"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500 flex-shrink-0"></span>
                         <span class="text-sm font-semibold text-navy-light truncate">รออนุมัติลา: ${escapeHtml(t ? t.name : 'ไม่ระบุ')}</span>
                     </div>
-                    <span class="text-xs font-semibold text-orange-400 flex-shrink-0">${escapeHtml(l.leaveDate || '')}</span>
+                    <span class="text-xs font-semibold text-amber-400 flex-shrink-0">${escapeHtml(l.leaveDate || '')}</span>
                 </div>
             `);
         });
@@ -1932,7 +1932,7 @@
                 <!-- Top Header -->
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <p class="text-xs font-semibold text-orange-400 uppercase tracking-wider">งานบุคลากร • ${todayText}</p>
+                        <p class="text-xs font-semibold text-amber-400 uppercase tracking-wider">งานบุคลากร • ${todayText}</p>
                         <h2 class="text-2xl sm:text-3xl font-bold text-navy-light">สวัสดี ${escapeHtml(currentUser.displayName || currentUser.username)} 👋</h2>
                     </div>
                     <div class="flex gap-2">
@@ -1990,7 +1990,7 @@
                         <div class="bento-card-surface col-span-2 p-4">
                             <div class="flex items-center justify-between mb-2">
                                 <h4 class="text-sm font-bold text-navy-light">การแจ้งเตือนด่วน</h4>
-                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-500 text-slate-950">${alertCount}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-400 text-slate-950">${alertCount}</span>
                             </div>
                             ${buildDashboardAlertsHtml(pendingLeaves, todaySubs)}
                         </div>
@@ -2007,9 +2007,9 @@
                         <div class="h-44 relative"><canvas id="dashboardDonutChart"></canvas></div>
                         <div class="grid grid-cols-2 gap-2 mt-4 text-xs">
                             <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#0f4c5c;"></span><span class="text-navy-muted">ว่างพร้อมสอน</span></div>
-                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#38bdf8;"></span><span class="text-navy-muted">มีคาบสอน</span></div>
-                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#f97316;"></span><span class="text-navy-muted">ลาวันนี้</span></div>
-                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#e5c59e;"></span><span class="text-navy-muted">สอนแทนแล้ว</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#0ea5e9;"></span><span class="text-navy-muted">มีคาบสอน</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#f43f5e;"></span><span class="text-navy-muted">ลาวันนี้</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#facc15;"></span><span class="text-navy-muted">สอนแทนแล้ว</span></div>
                         </div>
                     </div>
                     <div class="bento-card-surface lg:col-span-8 p-5">
@@ -2031,7 +2031,7 @@
                 <!-- Top Header -->
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <p class="text-xs font-semibold text-orange-400 uppercase tracking-wider">ภาพรวมระบบ • ${todayText}</p>
+                        <p class="text-xs font-semibold text-amber-400 uppercase tracking-wider">ภาพรวมระบบ • ${todayText}</p>
                         <h2 class="text-2xl sm:text-3xl font-bold text-navy-light">สวัสดี ${escapeHtml(currentUser.displayName || currentUser.username)} 👋</h2>
                     </div>
                     <div class="flex flex-wrap gap-2">
@@ -2076,7 +2076,7 @@
                             </div>
                             <div class="mt-4">
                                 <div class="bento-progress-track"><div class="bento-progress-fill" style="width:${freePct}%; background:linear-gradient(90deg,#0f4c5c,#0ea5e9);"></div></div>
-                                <p class="text-[11px] text-navy-muted mt-1.5">รออนุมัติ <span id="dashboard-leaves-pending" class="font-bold text-orange-400">${pendingLeaves}</span> รายการ</p>
+                                <p class="text-[11px] text-navy-muted mt-1.5">รออนุมัติ <span id="dashboard-leaves-pending" class="font-bold text-amber-400">${pendingLeaves}</span> รายการ</p>
                             </div>
                         </div>
 
@@ -2097,7 +2097,7 @@
                         <div class="bento-card-surface col-span-2 p-4">
                             <div class="flex items-center justify-between mb-1.5">
                                 <h4 class="text-sm font-bold text-navy-light">การแจ้งเตือน &amp; เคลื่อนไหววันนี้</h4>
-                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-500 text-slate-950">${alertCount}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-400 text-slate-950">${alertCount}</span>
                             </div>
                             ${buildDashboardAlertsHtml(pendingLeaves, todaySubs)}
                         </div>
@@ -2122,7 +2122,7 @@
                         <div><p class="text-xs text-navy-muted">กลุ่มสาระฯ</p><h4 class="text-xl font-extrabold text-navy-light">${(appData.learningAreas || []).length}</h4></div>
                     </div>
                     <div class="bento-card-surface p-4 flex items-center gap-3.5">
-                        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-400 to-orange-600 text-slate-950 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-calendar-check"></i></div>
+                        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-calendar-check"></i></div>
                         <div><p class="text-xs text-navy-muted">คาบว่างคาบแรก</p><h4 class="text-xl font-extrabold text-navy-light">${freeCount}</h4></div>
                     </div>
                 </div>
@@ -2134,9 +2134,9 @@
                         <div class="h-48 relative"><canvas id="dashboardDonutChart"></canvas></div>
                         <div class="grid grid-cols-2 gap-2 mt-4 text-xs">
                             <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#0f4c5c;"></span><span class="text-navy-muted">ว่างพร้อมสอน</span></div>
-                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#38bdf8;"></span><span class="text-navy-muted">มีคาบสอน</span></div>
-                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#f97316;"></span><span class="text-navy-muted">ลาวันนี้</span></div>
-                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#e5c59e;"></span><span class="text-navy-muted">สอนแทนแล้ว</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#0ea5e9;"></span><span class="text-navy-muted">มีคาบสอน</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#f43f5e;"></span><span class="text-navy-muted">ลาวันนี้</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:#facc15;"></span><span class="text-navy-muted">สอนแทนแล้ว</span></div>
                         </div>
                     </div>
                     <div class="bento-card-surface lg:col-span-8 p-5">
@@ -2194,14 +2194,14 @@
                     {
                         label: 'จำนวนการลา (ครั้ง)',
                         data: leaveData,
-                        backgroundColor: 'rgba(249, 115, 22, 0.85)',
+                        backgroundColor: 'rgba(244, 63, 94, 0.85)',
                         borderRadius: 8,
                         borderSkipped: false
                     },
                     {
                         label: 'จำนวนการสอนแทน (คาบ)',
                         data: subData,
-                        backgroundColor: 'rgba(15, 76, 92, 0.88)',
+                        backgroundColor: 'rgba(15, 76, 92, 0.9)',
                         borderRadius: 8,
                         borderSkipped: false
                     }
@@ -2238,7 +2238,7 @@
             const subject = (appData.subjects || []).find(sub => sub.id === s.subjectId);
             const classroom = (appData.classrooms || []).find(c => c.id === s.classroomId);
             const absentTeacher = (appData.teachers || []).find(t => t.id === s.absentTeacherId);
-            return `<div class="p-3.5 rounded-2xl bg-orange-500/15 border border-orange-400/40 flex items-center gap-3.5"><span class="font-extrabold text-sm w-10 h-10 rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 text-slate-950 flex items-center justify-center flex-shrink-0">${escapeHtml(s.period)}</span><div class="min-w-0"><p class="font-bold text-sm text-orange-400 truncate">สอนแทน: ${escapeHtml(subject?.name || 'กิจกรรม')}</p><p class="text-xs text-navy-muted truncate">ห้อง ${escapeHtml(classroom?.name || 'N/A')} (แทนครู${escapeHtml(absentTeacher?.name || 'N/A')})</p></div></div>`;
+            return `<div class="p-3.5 rounded-2xl bg-orange-500/15 border border-orange-400/40 flex items-center gap-3.5"><span class="font-extrabold text-sm w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 flex items-center justify-center flex-shrink-0">${escapeHtml(s.period)}</span><div class="min-w-0"><p class="font-bold text-sm text-amber-400 truncate">สอนแทน: ${escapeHtml(subject?.name || 'กิจกรรม')}</p><p class="text-xs text-navy-muted truncate">ห้อง ${escapeHtml(classroom?.name || 'N/A')} (แทนครู${escapeHtml(absentTeacher?.name || 'N/A')})</p></div></div>`;
         }).join('');
 
         if (!scheduleHtml && !subsHtml) {
@@ -2249,7 +2249,7 @@
             <div class="space-y-6">
                 <div class="bento-hero-dark p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                        <p class="text-xs font-semibold text-orange-400 uppercase tracking-wider">แดชบอร์ดครูผู้สอน</p>
+                        <p class="text-xs font-semibold text-amber-400 uppercase tracking-wider">แดชบอร์ดครูผู้สอน</p>
                         <h2 class="text-2xl sm:text-3xl font-bold mt-1">สวัสดี ${escapeHtml(currentUser.displayName || currentUser.username)} 👋</h2>
                         <div class="flex flex-wrap gap-2 mt-3">
                             <span class="bento-pill-orange px-3 py-1 text-xs">สอนวันนี้ ${myTodaysSchedule.length} คาบ</span>
@@ -2263,7 +2263,7 @@
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
                     <div class="bento-card-surface p-5">
-                        <h3 class="text-lg font-bold text-navy-light mb-3 flex items-center gap-2"><i class="fa-solid fa-calendar-day text-orange-400"></i>ตารางสอนวันนี้</h3>
+                        <h3 class="text-lg font-bold text-navy-light mb-3 flex items-center gap-2"><i class="fa-solid fa-calendar-day text-amber-400"></i>ตารางสอนวันนี้</h3>
                         <div class="space-y-2.5">${scheduleHtml}${subsHtml}</div>
                     </div>
                     <div class="bento-card-surface p-5">
