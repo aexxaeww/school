@@ -26,6 +26,15 @@
 </head>
 
 <body class="flex flex-col h-screen overflow-hidden">
+    <!-- Branded Fullscreen Loader (Logo + Progress Bar) -->
+    <div id="app-loader" class="app-loader is-hidden" role="status" aria-live="polite">
+        <img id="app-loader-logo" src="assets/icon-192.png" alt="Logo" class="app-loader-logo">
+        <div id="app-loader-title" class="app-loader-title">ระบบจัดครูสอนแทน</div>
+        <div class="app-loader-bar">
+            <div class="app-loader-bar-fill"></div>
+        </div>
+        <p id="app-loader-text" class="app-loader-text">กำลังเชื่อมต่อระบบ โปรดรอสักครู่...</p>
+    </div>
     
     <!-- ================= 1. ส่วนหน้า LOGIN หลัก ================= -->
     <div id="login-page" class="fixed inset-0 bg-primary flex items-center justify-center z-50 p-4 transition-colors duration-300">
@@ -230,6 +239,29 @@
 
             <!-- Main Content -->
             <main class="flex-grow min-w-0 p-4 md:p-6 overflow-y-auto">
+                <!-- Facebook-style Skeleton Shimmer Placeholder -->
+                <div id="section-skeleton" class="hidden space-y-5" aria-hidden="true">
+                    <div class="flex items-center justify-between gap-4">
+                        <div class="skeleton-box h-8 w-56"></div>
+                        <div class="flex gap-2">
+                            <div class="skeleton-box h-9 w-24"></div>
+                            <div class="skeleton-box h-9 w-28"></div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-navy-card rounded-2xl p-5 space-y-3"><div class="skeleton-box h-4 w-24"></div><div class="skeleton-box h-8 w-16"></div></div>
+                        <div class="bg-navy-card rounded-2xl p-5 space-y-3"><div class="skeleton-box h-4 w-28"></div><div class="skeleton-box h-8 w-14"></div></div>
+                        <div class="bg-navy-card rounded-2xl p-5 space-y-3"><div class="skeleton-box h-4 w-20"></div><div class="skeleton-box h-8 w-16"></div></div>
+                        <div class="bg-navy-card rounded-2xl p-5 space-y-3"><div class="skeleton-box h-4 w-24"></div><div class="skeleton-box h-8 w-20"></div></div>
+                    </div>
+                    <div class="bg-navy-card rounded-2xl p-6 space-y-4">
+                        <div class="skeleton-box h-5 w-44"></div>
+                        <div class="skeleton-box h-11 w-full"></div>
+                        <div class="skeleton-box h-11 w-full"></div>
+                        <div class="skeleton-box h-11 w-full"></div>
+                        <div class="skeleton-box h-11 w-5/6"></div>
+                    </div>
+                </div>
                 <section id="dashboard" class="current-section"></section>
 
                 <section id="list-management-section" class="hidden">

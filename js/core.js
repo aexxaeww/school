@@ -105,20 +105,20 @@
             .replace(/'/g, '&#39;');
     };
 
-    const showLoading = (text = "กำลังโหลด...") => {
-        Swal.fire({
-            title: text,
-            allowOutsideClick: false,
-            allowEscapeKey: false,
-            showConfirmButton: false,
-            background: 'var(--swal-bg)',
-            color: 'var(--swal-text)',
-            didOpen: () => {
-                Swal.showLoading();
-            }
-        });
+    let _skeletonTimer = null;
+
+    const showLoading = (text = "กำลังเชื่อมต่อระบบ โปรดรอสักครู่...") => {
+        const $loader = $('#app-loader');
+        if ($loader.length) {
+            $('#app-loader-text').text(text);
+            $loader.removeClass('is-hidden');
+        }
     };
     const hideLoading = () => {
+        const $loader = $('#app-loader');
+        if ($loader.length) {
+            $loader.addClass('is-hidden');
+        }
         if (Swal.isVisible() && Swal.isLoading()) {
             Swal.close();
         }
@@ -194,6 +194,7 @@
                     if (cfg.schoolLogo) {
                         $('#login-icon-default').addClass('hidden');
                         $('#login-logo-img').attr('src', cfg.schoolLogo).removeClass('hidden');
+                        $('#app-loader-logo').attr('src', cfg.schoolLogo);
                     }
                     checkAuth();
                 });
@@ -217,6 +218,11 @@
                     if (logoSetting && logoSetting.value) {
                         $('#login-icon-default').addClass('hidden');
                         $('#login-logo-img').attr('src', logoSetting.value).removeClass('hidden');
+                        $('#app-loader-logo').attr('src', logoSetting.value);
+                    }
+                    const schoolNameSetting = (appData.settings || []).find(s => s.key === 'schoolName');
+                    if (schoolNameSetting && schoolNameSetting.value) {
+                        $('#app-loader-title').text(schoolNameSetting.value);
                     }
                     if (appData.substitutions && Array.isArray(appData.substitutions)) {
                         appData.substitutions.forEach(sub => {
@@ -419,16 +425,38 @@
     }
 
     function showSection(sectionId, element) {
-        $('.current-section').removeClass('current-section').addClass('hidden');
-        if (listManagementConfig[sectionId] && sectionId !== 'substitutions') {
-            $('#list-management-section').removeClass('hidden').addClass('current-section');
-            renderListManagement(sectionId);
-        } else {
-            $(`#${sectionId}`).removeClass('hidden').addClass('current-section');
+        if (_skeletonTimer) {
+            clearTimeout(_skeletonTimer);
+            _skeletonTimer = null;
         }
+        $('.current-section').removeClass('current-section section-reveal').addClass('hidden');
         $('.nav-link').removeClass('active');
         if (element) { $(element).addClass('active'); }
-        updateUIForSection(sectionId);
+
+        const $target = (listManagementConfig[sectionId] && sectionId !== 'substitutions')
+            ? $('#list-management-section')
+            : $(`#${sectionId}`);
+
+        const $skeleton = $('#section-skeleton');
+        if ($skeleton.length) {
+            $skeleton.removeClass('hidden');
+            _skeletonTimer = setTimeout(() => {
+                $skeleton.addClass('hidden');
+                $target.removeClass('hidden').addClass('current-section section-reveal');
+                if (listManagementConfig[sectionId] && sectionId !== 'substitutions') {
+                    renderListManagement(sectionId);
+                }
+                updateUIForSection(sectionId);
+                _skeletonTimer = null;
+            }, 220);
+        } else {
+            $target.removeClass('hidden').addClass('current-section section-reveal');
+            if (listManagementConfig[sectionId] && sectionId !== 'substitutions') {
+                renderListManagement(sectionId);
+            }
+            updateUIForSection(sectionId);
+        }
+
         if ($(window).width() < 768 && $('#sidebar').hasClass('sidebar-open')) {
             $('#menu-toggle').click();
         }

@@ -343,3 +343,136 @@
             color: #ffffff;
             border-color: transparent;
         }
+
+        /* --- Branded Splash / Progress Bar Loader (แทนวงกลมหมุน) --- */
+        .app-loader {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background-color: #0b1220;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            opacity: 1;
+            transition: opacity 0.28s ease, visibility 0.28s ease;
+        }
+
+        .light-mode .app-loader {
+            background-color: #ffffff;
+        }
+
+        .app-loader.is-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .app-loader-logo {
+            width: 84px;
+            height: 84px;
+            object-fit: contain;
+            border-radius: 1.15rem;
+            margin-bottom: 1.25rem;
+            animation: loaderPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes loaderPulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.045); opacity: 0.9; }
+        }
+
+        .app-loader-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.85rem;
+            text-align: center;
+        }
+
+        .app-loader-bar {
+            width: min(260px, 72vw);
+            height: 6px;
+            border-radius: 999px;
+            background-color: rgba(148, 163, 184, 0.28);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .light-mode .app-loader-bar {
+            background-color: #e2e8f0;
+        }
+
+        .app-loader-bar-fill {
+            position: absolute;
+            top: 0;
+            left: -40%;
+            width: 40%;
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #0f4c5c 0%, #0ea5e9 100%);
+            animation: loaderSlide 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+
+        @keyframes loaderSlide {
+            0% { left: -40%; width: 32%; }
+            50% { left: 32%; width: 45%; }
+            100% { left: 100%; width: 28%; }
+        }
+
+        .app-loader-text {
+            margin-top: 0.7rem;
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            text-align: center;
+        }
+
+        /* --- Facebook-style Skeleton Shimmer --- */
+        .skeleton-box {
+            position: relative;
+            overflow: hidden;
+            border-radius: 0.65rem;
+            background-color: #1a273e;
+        }
+
+        .light-mode .skeleton-box {
+            background-color: #e2e8f0;
+        }
+
+        .skeleton-box::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            transform: translateX(-100%);
+            background: linear-gradient(
+                90deg,
+                transparent 0%,
+                rgba(255, 255, 255, 0.08) 50%,
+                transparent 100%
+            );
+            animation: skeletonShimmer 1.25s infinite;
+        }
+
+        .light-mode .skeleton-box::after {
+            background: linear-gradient(
+                90deg,
+                transparent 0%,
+                rgba(255, 255, 255, 0.65) 50%,
+                transparent 100%
+            );
+        }
+
+        @keyframes skeletonShimmer {
+            100% { transform: translateX(100%); }
+        }
+
+        .section-reveal {
+            animation: sectionFadeIn 0.24s ease-out;
+        }
+
+        @keyframes sectionFadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
