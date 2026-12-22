@@ -41,6 +41,13 @@ $(document).ready(function () {
             applyTheme(newTheme);
         });
 
+        $('#toggle-login-password').on('click', function () {
+            const $pwd = $('#password');
+            const isPassword = $pwd.attr('type') === 'password';
+            $pwd.attr('type', isPassword ? 'text' : 'password');
+            $(this).find('i').toggleClass('fa-eye fa-eye-slash');
+        });
+
         $('#menu-toggle').on('click', function () { $('#sidebar').toggleClass('sidebar-open'); $('#sidebar-backdrop').toggleClass('hidden'); });
         $('#sidebar-backdrop').on('click', function () { $('#sidebar').removeClass('sidebar-open'); $(this).addClass('hidden'); });
 

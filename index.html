@@ -29,26 +29,42 @@
     
     <!-- ================= 1. ส่วนหน้า LOGIN หลัก ================= -->
     <div id="login-page" class="fixed inset-0 bg-primary flex items-center justify-center z-50 p-4 transition-colors duration-300">
-        <button id="theme-toggle-login" class="theme-toggle-btn absolute top-4 right-4 p-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition-colors">
-            <i class="fa-solid fa-sun text-xl"></i>
+        <button id="theme-toggle-login" aria-label="สลับโหมดสว่าง/มืด" class="theme-toggle-btn absolute top-4 right-4 p-2.5 rounded-full bg-navy-card/80 hover:bg-navy-main transition-colors shadow-sm">
+            <i class="fa-solid fa-sun text-lg"></i>
         </button>
-        <div class="bg-navy-main p-8 rounded-xl shadow-2xl w-full max-w-sm mx-auto border border-navy-light text-center">
-            <i id="login-icon-default" class="fa-solid fa-shield-halved text-5xl text-blue-400 mb-4"></i>
-            <img id="login-logo-img" src="" alt="School Logo" class="hidden mx-auto h-24 mb-4 object-contain">
-            <h2 class="text-3xl font-bold text-navy-light mb-6">ระบบจัดครูสอนแทน</h2>
-            <form id="login-form">
-                <div class="mb-4 text-left">
-                    <label for="username" class="block text-navy-muted text-sm font-bold mb-2">ชื่อผู้ใช้:</label>
-                    <input type="text" id="username" name="username" class="w-full py-2 px-3 leading-tight" required>
+        <div class="login-card p-8 w-full max-w-md mx-auto text-center">
+            <div class="mb-5">
+                <img id="login-icon-default" src="assets/icon-192.png" alt="App Icon" class="mx-auto h-20 w-20 rounded-2xl shadow-lg mb-3 object-cover">
+                <img id="login-logo-img" src="" alt="School Logo" class="hidden mx-auto h-24 mb-3 object-contain rounded-xl">
+                <h2 class="text-2xl sm:text-3xl font-bold text-navy-light tracking-tight">ระบบจัดครูสอนแทน</h2>
+                <p class="text-sm text-navy-muted mt-1">ค้นหาตารางสอน • แจ้งลา • จัดสอนแทนออนไลน์</p>
+            </div>
+            <form id="login-form" class="space-y-4">
+                <div class="text-left">
+                    <label for="username" class="block text-navy-muted text-sm font-semibold mb-1.5">ชื่อผู้ใช้</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-navy-muted text-sm"></i>
+                        <input type="text" id="username" name="username" placeholder="กรอกชื่อผู้ใช้" class="w-full py-2.5 pl-10 pr-3 leading-tight" required>
+                    </div>
                 </div>
-                <div class="mb-6 text-left">
-                    <label for="password" class="block text-navy-muted text-sm font-bold mb-2">รหัสผ่าน:</label>
-                    <input type="password" id="password" name="password" class="w-full py-2 px-3 mb-3 leading-tight" required>
+                <div class="text-left">
+                    <label for="password" class="block text-navy-muted text-sm font-semibold mb-1.5">รหัสผ่าน</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-navy-muted text-sm"></i>
+                        <input type="password" id="password" name="password" placeholder="กรอกรหัสผ่าน" class="w-full py-2.5 pl-10 pr-10 leading-tight" required>
+                        <button type="button" id="toggle-login-password" aria-label="แสดง/ซ่อนรหัสผ่าน" class="absolute right-3 top-1/2 -translate-y-1/2 text-navy-muted hover:text-navy-light p-1">
+                            <i class="fa-solid fa-eye text-sm"></i>
+                        </button>
+                    </div>
                 </div>
-                <button type="submit" class="btn btn-primary w-full">เข้าสู่ระบบ</button>
+                <button type="submit" class="btn btn-primary w-full py-2.5 mt-2">
+                    <i class="fa-solid fa-right-to-bracket mr-2"></i>เข้าสู่ระบบ
+                </button>
             </form>
-            <div class="mt-3">
-                <button type="button" onclick="openRegisterModal()" class="btn btn-secondary w-full">สมัครสมาชิก</button>
+            <div class="mt-4 pt-4 border-t border-navy-light">
+                <button type="button" onclick="openRegisterModal()" class="btn btn-secondary w-full py-2.5">
+                    <i class="fa-solid fa-user-plus mr-2"></i>สมัครสมาชิกใหม่
+                </button>
             </div>
         </div>
     </div>
@@ -56,37 +72,41 @@
     <!-- Main Application -->
     <div id="main-app-page" class="hidden flex flex-col h-full w-full">
                 <!-- Header -->
-        <header class="bg-navy-header p-4 shadow-lg sticky top-0 z-50 flex items-center justify-between">
-            <div class="flex items-center">
-                <button id="menu-toggle" class="md:hidden mr-4 p-2 rounded-md hover:bg-navy-main">
-                    <i class="fa-solid fa-bars text-xl"></i>
+        <header class="bg-navy-header px-4 py-3 shadow-sm sticky top-0 z-50 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+                <button id="menu-toggle" aria-label="เปิด/ปิดเมนู" class="md:hidden p-2 rounded-lg hover:bg-navy-main flex-shrink-0">
+                    <i class="fa-solid fa-bars text-lg"></i>
                 </button>
-                <h1 class="text-xl md:text-2xl font-bold text-navy-accent">ระบบจัดครูสอนแทน</h1>
+                <img src="assets/icon-192.png" alt="Logo" class="h-9 w-9 rounded-xl shadow-sm hidden sm:block flex-shrink-0">
+                <div class="min-w-0">
+                    <h1 class="text-lg md:text-xl font-bold text-navy-accent truncate leading-tight">ระบบจัดครูสอนแทน</h1>
+                    <p class="text-[11px] text-navy-muted hidden sm:block leading-tight">Smart Substitution & Schedule System</p>
+                </div>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
                 <button type="button" onclick="openProfileModal()" title="แก้ไขข้อมูลส่วนตัว / อีเมล"
-                    class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-navy-main transition-colors text-right">
-                    <span id="current-user-display" class="text-sm text-navy-light"></span>
-                    <i class="fa-solid fa-user-pen text-xs text-navy-accent"></i>
+                    class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-navy-main/60 hover:bg-navy-main border border-navy-light transition-colors">
+                    <span id="current-user-display" class="text-xs sm:text-sm text-navy-light font-medium truncate max-w-[120px] sm:max-w-[260px]"></span>
+                    <i class="fa-solid fa-user-pen text-xs text-navy-accent flex-shrink-0"></i>
                 </button>
                 <div class="relative">
-                    <button id="notification-bell"
-                        class="p-2 rounded-full hover:bg-navy-main text-navy-muted transition-colors">
-                        <i class="fa-solid fa-bell text-xl"></i>
+                    <button id="notification-bell" aria-label="การแจ้งเตือน"
+                        class="p-2 rounded-xl hover:bg-navy-main text-navy-muted transition-colors relative">
+                        <i class="fa-solid fa-bell text-lg"></i>
                         <span id="notification-badge"
-                            class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center"></span>
+                            class="hidden absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[10px] font-bold rounded-full h-5 w-5 flex items-center justify-center shadow"></span>
                     </button>
                     <div id="notification-dropdown"
-                        class="hidden absolute right-0 mt-2 w-80 bg-navy-card rounded-lg shadow-xl border border-navy-light z-50">
-                        <div class="p-3 border-b border-navy-light">
-                            <h4 class="font-semibold text-navy-light">การแจ้งเตือน</h4>
+                        class="hidden absolute right-0 mt-2 w-80 bg-navy-card rounded-2xl shadow-xl border border-navy-light z-50 overflow-hidden">
+                        <div class="p-3.5 border-b border-navy-light bg-navy-main/50">
+                            <h4 class="font-semibold text-navy-light text-sm">การแจ้งเตือน</h4>
                         </div>
                         <div id="notification-list" class="p-2 max-h-96 overflow-y-auto"></div>
                     </div>
                 </div>
-                <button id="theme-toggle"
-                    class="theme-toggle-btn p-2 rounded-full hover:bg-navy-main transition-colors">
-                    <i class="fa-solid fa-sun text-xl"></i>
+                <button id="theme-toggle" aria-label="สลับโหมดสว่าง/มืด"
+                    class="theme-toggle-btn p-2 rounded-xl hover:bg-navy-main transition-colors">
+                    <i class="fa-solid fa-sun text-lg"></i>
                 </button>
             </div>
         </header>
@@ -908,8 +928,6 @@
                         </div>
                     </div>
                 </div>
-                        </div>
-                    </div>
                 </section>
             </main>
         </div>
@@ -964,17 +982,13 @@
     </div>
 
     <!-- ================= 2. MODAL สมัครสมาชิก ================= -->
-    <!-- ค้นหา id="registerModal" และเปลี่ยนบรรทัดเริ่มต้น modal เป็นดังนี้ -->
-<div id="registerModal" class="fixed inset-0 bg-gray-900 bg-opacity-75 z-50 flex justify-center items-center hidden">
-    <div class="bg-navy-card rounded-lg shadow-xl border border-navy-light/20 w-full max-w-md p-6">
-        <div class="flex justify-between items-center mb-4">
-            <h3 class="text-xl font-semibold text-white">ลงทะเบียนผู้ใช้งานใหม่</h3>
-            <!-- เปลี่ยน onclick="closeModal()" เป็น onclick="closeRegisterModal()" -->
-            <button type="button" onclick="closeRegisterModal()" class="text-navy-muted hover:text-white text-xl p-1"><i class="fa-solid fa-xmark"></i></button>
+<div id="registerModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex justify-center items-center p-4 hidden">
+    <div class="bg-navy-card rounded-2xl shadow-2xl border border-navy-light w-full max-w-md max-h-[90vh] overflow-y-auto p-6">
+        <div class="flex justify-between items-center mb-5 pb-3 border-b border-navy-light">
+            <h3 class="text-xl font-bold text-navy-light">ลงทะเบียนผู้ใช้งานใหม่</h3>
+            <button type="button" aria-label="ปิดหน้าต่าง" onclick="closeRegisterModal()" class="text-navy-muted hover:text-navy-light text-xl p-1 rounded-lg hover:bg-navy-main"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <div class="bg-navy-card p-6 rounded-xl shadow-2xl w-full max-w-md mx-auto border border-navy-light">
-            <h3 class="text-2xl font-semibold text-navy-light mb-6 text-center">เพิ่มข้อมูลใหม่</h3>
-            <form id="registerForm" onsubmit="handleRegisterSubmit(event)" class="space-y-4">
+        <form id="registerForm" onsubmit="handleRegisterSubmit(event)" class="space-y-4">
                 <div>
                     <label class="block text-navy-muted text-sm font-bold mb-2">ชื่อผู้ใช้ (Username):</label>
                     <input type="text" id="regUsername" required class="w-full py-2 px-3">
@@ -1042,8 +1056,8 @@
                     <button type="submit" id="btnSubmitReg" class="btn btn-primary">บันทึก</button>
                 </div>
             </form>
-        </div>
     </div>
+</div>
 
     <script src="js/config.js"></script>
     <script src="js/gas-api.js"></script>

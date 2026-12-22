@@ -1,3 +1,23 @@
+function getUniqueTeachersPreferringScheduled() {
+        const scheduleCounts = {};
+        (appData.schedules || []).forEach(s => {
+            const tid = String(s.teacherId || '').trim();
+            if (tid) scheduleCounts[tid] = (scheduleCounts[tid] || 0) + 1;
+        });
+        const byName = new Map();
+        (appData.teachers || []).forEach(t => {
+            const normName = String(t.name || '').trim();
+            if (!normName) return;
+            const prev = byName.get(normName);
+            const curScore = scheduleCounts[String(t.id || '').trim()] || 0;
+            const prevScore = prev ? (scheduleCounts[String(prev.id || '').trim()] || 0) : -1;
+            if (!prev || curScore > prevScore) {
+                byName.set(normName, t);
+            }
+        });
+        return Array.from(byName.values());
+    }
+
 function populateScheduleTeacherSelect() {
         scheduleEditMode = false;
         const $select = $('#schedule-teacher-select');
@@ -9,10 +29,13 @@ function populateScheduleTeacherSelect() {
         }
         $select.empty();
 
+        const uniqueTeachers = getUniqueTeachersPreferringScheduled();
+
         if (currentRole === 'teacher') {
             $selectorDiv.hide();
             $displayDiv.show();
-            const teacher = appData.teachers.find(t => t.id === currentUser.teacherId);
+            const teacher = uniqueTeachers.find(t => t.id === currentUser.teacherId)
+                || appData.teachers.find(t => t.id === currentUser.teacherId);
             if (teacher) {
                 $('#schedule-teacher-name-static').text(teacher.name);
                 $('#selected-teacher-name').text(teacher.name);
@@ -23,7 +46,7 @@ function populateScheduleTeacherSelect() {
             $selectorDiv.show();
             $displayDiv.hide();
             $select.append('<option value="">-- เลือกครูเพื่อแสดงตารางสอน --</option>');
-            appData.teachers.forEach(t => $select.append(`<option value="${t.id}">${t.name}</option>`));
+            uniqueTeachers.forEach(t => $select.append(`<option value="${t.id}">${t.name}</option>`));
             $select.prop('disabled', false).select2({ width: '100%' });
             $('#schedule-grid-container').addClass('hidden');
         }
@@ -585,7 +608,7 @@ function populateScheduleTeacherSelect() {
             $teacherSelect.select2('destroy');
         }
         $teacherSelect.empty().append('<option value="">-- เลือกครู --</option>');
-        appData.teachers.forEach(t => $teacherSelect.append(`<option value="${t.id}">${t.name}</option>`));
+        getUniqueTeachersPreferringScheduled().forEach(t => $teacherSelect.append(`<option value="${t.id}">${t.name}</option>`));
         $teacherSelect.select2({ width: '100%' });
         $('#absence-date').val(new Date().toISOString().split('T')[0]);
         $('#assignment-schedule-section').addClass('hidden');
@@ -1305,25 +1328,32 @@ function populateScheduleTeacherSelect() {
                 const isLastPage = (i + rowsPerPage) >= substitutionsForTemplate.length;
                 
                 html += `
-                    <div style="page-break-after: ${isLastPage ? 'auto' : 'always'};">
-                        <table style="width: 100%; border-collapse: collapse; border: none;">
+                    <div class="doc-page" style="page-break-after: ${isLastPage ? 'auto' : 'always'};">
+                        <div class="doc-header">
+                            ${logoBase64 ? `<img src="${logoBase64}" style="height: 54px; display: block; margin: 0 auto 8px auto;">` : ''}
+                            <div style="font-size: 16pt; font-weight: 700; line-height: 1.25; margin: 0;">${schoolName}</div>
+                            <div style="font-size: 13.5pt; font-weight: 600; line-height: 1.25; margin: 0;">${departmentName}</div>
+                            <div style="font-size: 13.5pt; font-weight: 600; line-height: 1.25; margin: 0;">ประจำ ${dateStr}</div>
+                        </div>
+                        <table class="sub-table">
+                            <colgroup>
+                                <col style="width: 17%;">
+                                <col style="width: 24%;">
+                                <col style="width: 7%;">
+                                <col style="width: 8%;">
+                                <col style="width: 24%;">
+                                <col style="width: 11%;">
+                                <col style="width: 9%;">
+                            </colgroup>
                             <thead>
                                 <tr>
-                                    <td colspan="7" style="border: none; text-align: center; padding-bottom: 15px;">
-                                        ${logoBase64 ? `<img src="${logoBase64}" style="height: 60px; display: block; margin: 0 auto 10px auto;">` : ''}
-                                        <div style="font-size: 18pt; font-weight: 700; line-height: 1.2; margin: 0;">${schoolName}</div>
-                                        <div style="font-size: 16pt; font-weight: 600; line-height: 1.2; margin: 0;">${departmentName}</div>
-                                        <div style="font-size: 16pt; font-weight: 600; line-height: 1.2; margin: 0;">ประจำ ${dateStr}</div>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <th style="width: 22%; border: 1px solid #000; padding: 5px; background-color: #f0f0f0; font-weight: 600; text-align: center; font-size: 14pt;">วิชา</th>
-                                    <th style="width: 22%; border: 1px solid #000; padding: 5px; background-color: #f0f0f0; font-weight: 600; text-align: center; font-size: 14pt;">ครูประจำวิชา</th>
-                                    <th style="width: 8%; border: 1px solid #000; padding: 5px; background-color: #f0f0f0; font-weight: 600; text-align: center; font-size: 14pt;">คาบที่</th>
-                                    <th style="width: 10%; border: 1px solid #000; padding: 5px; background-color: #f0f0f0; font-weight: 600; text-align: center; font-size: 14pt;">ห้อง</th>
-                                    <th style="width: 23%; border: 1px solid #000; padding: 5px; background-color: #f0f0f0; font-weight: 600; text-align: center; font-size: 14pt;">ครูที่แทน</th>
-                                    <th style="width: 10%; border: 1px solid #000; padding: 5px; background-color: #f0f0f0; font-weight: 600; text-align: center; font-size: 14pt;">ลงชื่อ</th>
-                                    <th style="width: 5%; border: 1px solid #000; padding: 5px; background-color: #f0f0f0; font-weight: 600; text-align: center; font-size: 14pt;">หมายเหตุ</th>
+                                    <th>วิชา</th>
+                                    <th>ครูประจำวิชา</th>
+                                    <th>คาบที่</th>
+                                    <th>ห้อง</th>
+                                    <th>ครูที่แทน</th>
+                                    <th>ลงชื่อ</th>
+                                    <th>หมายเหตุ</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -1332,13 +1362,13 @@ function populateScheduleTeacherSelect() {
                 pageData.forEach(sub => {
                     html += `
                             <tr>
-                                <td style="border: 1px solid #000; padding: 5px;">${sub.subjectName}</td>
-                                <td style="border: 1px solid #000; padding: 5px;">${sub.absentTeacherName}</td>
-                                <td style="border: 1px solid #000; padding: 5px; text-align: center;">${sub.period}</td>
-                                <td style="border: 1px solid #000; padding: 5px; text-align: center;">${sub.classroomName}</td>
-                                <td style="border: 1px solid #000; padding: 5px;">${sub.subTeacherName}</td>
-                                <td style="border: 1px solid #000; padding: 5px;"></td>
-                                <td style="border: 1px solid #000; padding: 5px;"></td>
+                                <td>${sub.subjectName}</td>
+                                <td>${sub.absentTeacherName}</td>
+                                <td class="tc">${sub.period}</td>
+                                <td class="tc">${sub.classroomName}</td>
+                                <td>${sub.subTeacherName}</td>
+                                <td></td>
+                                <td></td>
                             </tr>
                         `;
                 });
@@ -1346,29 +1376,23 @@ function populateScheduleTeacherSelect() {
                 html += `
                             </tbody>
                         </table>
-                        <table class="footer-grid" style="width: 100%; border-collapse: collapse; margin-top: 30px; font-size: 16pt; line-height: 2; border: none;">
-                            <tr>
-                                <td style="text-align: center; padding: 25px 0; border: none;">
-                                    1. ลงชื่อ ............................................................<br>
-                                    ( ${academicHeadName} )<br>
-                                    หัวหน้าวิชาการ
-                                </td>
-                            </tr>
-                            <tr>
-                                <td style="text-align: center; padding: 25px 0; border: none;">
-                                    2. ลงชื่อ ............................................................<br>
-                                    ( ${deputyDirectorName} )<br>
-                                    รองผู้อำนวยการโรงเรียน
-                                </td>
-                            </tr>
-                            <tr>
-                                <td style="text-align: center; padding: 25px 0; border: none;">
-                                    3. ลงชื่อ ............................................................<br>
-                                    ( ${directorName} )<br>
-                                    ผู้อำนวยการโรงเรียน
-                                </td>
-                            </tr>
-                        </table>
+                        <div class="doc-signatures">
+                            <div class="sig-item">
+                                1. ลงชื่อ ............................................................<br>
+                                ( ${academicHeadName} )<br>
+                                หัวหน้าวิชาการ
+                            </div>
+                            <div class="sig-item">
+                                2. ลงชื่อ ............................................................<br>
+                                ( ${deputyDirectorName} )<br>
+                                รองผู้อำนวยการโรงเรียน
+                            </div>
+                            <div class="sig-item">
+                                3. ลงชื่อ ............................................................<br>
+                                ( ${directorName} )<br>
+                                ผู้อำนวยการโรงเรียน
+                            </div>
+                        </div>
                     </div>
                 `;
             }
@@ -1380,20 +1404,61 @@ function populateScheduleTeacherSelect() {
                         <title>พิมพ์ใบสอนแทน</title>
                         <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet" id="sarabun-font">
                         <style>
+                            * { box-sizing: border-box; }
                             body {
                                 font-family: 'Sarabun', 'TH SarabunPSK', Arial, sans-serif !important;
-                                font-size: 12pt;
+                                font-size: 11pt;
                                 color: #000;
                                 margin: 0;
-                                padding: 20px;
+                                padding: 20px 24px;
+                                background: #fff;
                             }
-                            table { page-break-inside: auto; }
-                            tr    { page-break-inside: avoid; page-break-after: auto; }
-                            thead { display: table-header-group; }
-                            tfoot { display: table-footer-group; }
-                            table.footer-grid { page-break-inside: avoid; }
+                            .doc-header {
+                                text-align: center;
+                                margin-bottom: 12px;
+                            }
+                            .sub-table {
+                                width: 100%;
+                                border-collapse: collapse;
+                                table-layout: fixed;
+                            }
+                            .sub-table th,
+                            .sub-table td {
+                                border: 1px solid #000;
+                                padding: 5px 6px;
+                                font-size: 10.5pt;
+                                line-height: 1.3;
+                                vertical-align: middle;
+                                word-wrap: break-word;
+                                overflow-wrap: break-word;
+                            }
+                            .sub-table th {
+                                background-color: #f0f0f0 !important;
+                                -webkit-print-color-adjust: exact;
+                                print-color-adjust: exact;
+                                font-weight: 700;
+                                text-align: center;
+                                font-size: 11pt;
+                                white-space: nowrap;
+                            }
+                            .sub-table td.tc {
+                                text-align: center;
+                                white-space: nowrap;
+                            }
+                            .doc-signatures {
+                                margin-top: 26px;
+                                text-align: center;
+                                font-size: 13pt;
+                                line-height: 1.6;
+                            }
+                            .sig-item {
+                                padding: 14px 0;
+                                break-inside: avoid;
+                                page-break-inside: avoid;
+                            }
                             @media print {
-                                @page { size: A4 portrait; margin: 15mm; }
+                                @page { size: A4 portrait; margin: 10mm 12mm; }
+                                body { padding: 0 !important; margin: 0 !important; }
                             }
                         </style>
                     </head>
